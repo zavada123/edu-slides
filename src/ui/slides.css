@@ -202,6 +202,36 @@ html.esl-page-full body {
   background: var(--esl-accent);
 }
 
+.esl-tabs-end {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+  padding: 0 0 4px 8px;
+}
+
+.esl-top-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff !important;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.esl-top-btn:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.esl-top-btn[aria-pressed="true"] {
+  background: #fff;
+  color: var(--esl-accent) !important;
+}
+
 .esl-tablist {
   display: flex;
   align-items: center;
@@ -250,6 +280,7 @@ html.esl-page-full body {
 }
 
 .esl-group {
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -263,6 +294,19 @@ html.esl-page-full body {
   align-items: center;
   gap: 4px;
   max-width: 560px;
+}
+
+.esl-group-body.is-rows {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.esl-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .esl-group-title {
@@ -537,11 +581,177 @@ html.esl-page-full body {
 }
 
 .esl-status {
-  padding: 4px 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 2px 8px 2px 12px;
   border-top: 1px solid var(--esl-line);
   color: var(--esl-muted);
   font-size: 12px;
   background: #fff;
+}
+
+.esl-status-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.esl-notice {
+  flex: 1 1 auto;
+  color: var(--esl-accent);
+  font-weight: 600;
+}
+
+.esl-status-btn {
+  flex: 0 0 auto;
+  padding: 3px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 12px !important;
+  cursor: pointer;
+}
+
+.esl-status-btn:hover,
+.esl-status-btn[aria-pressed="true"] {
+  background: var(--esl-accent-soft);
+  border-color: var(--esl-accent);
+}
+
+.esl-center {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.esl-notes {
+  flex: 0 0 84px;
+  margin: 0 12px 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--esl-line);
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+  resize: vertical;
+}
+
+.esl-workspace.is-dropping {
+  outline: 3px dashed var(--esl-accent);
+  outline-offset: -8px;
+  background: var(--esl-accent-soft);
+}
+
+.esl-swatch.is-none {
+  background: linear-gradient(to top right, #fff 45%, #dc2626 45%, #dc2626 55%, #fff 55%);
+}
+
+.esl-swatch-more {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  grid-column: 1 / -1;
+  width: 100%;
+  margin-top: 4px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.esl-swatch-more input {
+  width: 36px;
+  height: 26px;
+  margin-left: auto;
+  padding: 0;
+  border: 1px solid var(--esl-line);
+  border-radius: 4px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.esl-color-chip {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--esl-line);
+  border-radius: 4px;
+}
+
+.esl-menu-icon {
+  display: inline-block;
+  width: 22px;
+  text-align: center;
+}
+
+.esl-themes {
+  display: flex;
+  gap: 6px;
+}
+
+.esl-theme {
+  position: relative;
+  width: 64px;
+  height: 40px;
+  padding: 4px 6px;
+  border: 1px solid var(--esl-line);
+  border-radius: 6px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.esl-theme:hover {
+  box-shadow: 0 0 0 2px var(--esl-accent);
+}
+
+.esl-theme-aa {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.esl-theme-bar {
+  position: absolute;
+  left: 6px;
+  right: 14px;
+  bottom: 7px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+.esl-link-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 260px;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.esl-link-form {
+  display: flex;
+  gap: 4px;
+}
+
+.esl-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--esl-line);
+  border-radius: 6px;
+  font: inherit;
+}
+
+.esl-btn.is-solid {
+  background: var(--esl-accent);
+  color: #fff;
+}
+
+.esl-error {
+  margin: 2px 0;
+  color: var(--esl-bad);
+  font-size: 12px;
 }
 
 /* Show */
@@ -719,6 +929,14 @@ html.esl-page-full body {
   .esl-workspace {
     min-height: 220px;
     padding: 8px;
+  }
+
+  .esl-top-label {
+    display: none;
+  }
+
+  .esl-notes {
+    flex-basis: 64px;
   }
 
   .esl-thumbs {

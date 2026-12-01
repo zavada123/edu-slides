@@ -3,7 +3,7 @@
  * become markup. Used by the editor, the thumbnails and the show.
  */
 import type Konva from "konva";
-import type { Slide, SlideElement } from "../core/model.ts";
+import { type Slide, type SlideElement } from "../core/model.ts";
 import { type ResolveAsset } from "./pictures.ts";
 export interface ElementHandlers {
     readonly onSelect?: (id: string) => void;

@@ -11,6 +11,7 @@ import planet from "./pictures/planet.svg"
 import rocket from "./pictures/rocket.svg"
 import snowman from "./pictures/snowman.svg"
 import sun from "./pictures/sun.svg"
+import { useStoredPicture } from "./uploads.ts"
 
 /** Our own drawings, bundled with the package. Pictures a student uploads come from the site through `resolveAsset`. */
 const LIBRARY_URLS: Readonly<Record<string, string>> = {
@@ -59,4 +60,11 @@ export const usePicture = (url: string | undefined): HTMLImageElement | undefine
     }
   }, [url])
   return image
+}
+
+/** The picture of an asset id: a library drawing, a file the site serves, or a picture kept in this browser. */
+export const useAssetImage = (asset: string, resolve: ResolveAsset | undefined): HTMLImageElement | undefined => {
+  const direct = pictureUrl(asset, resolve)
+  const stored = useStoredPicture(direct === undefined ? asset : undefined)
+  return usePicture(direct ?? stored)
 }

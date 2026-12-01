@@ -18,10 +18,12 @@ Students learn presentations by adding slides, typing into placeholders, inserti
 The deck is plain data: text, numbers, colours and ids. There is no HTML anywhere, and text is drawn on canvas or typed in a plain `<textarea>`, so nothing a student types can become markup. `parseDeck` reads untrusted JSON field by field, drops unknown fields and refuses:
 
 - links other than to a slide of the same deck or to an `https:` page (no `javascript:`, `data:`, user/password in the URL);
-- pictures other than library ids (`library:cat`) or ids of files the site stored (`upload:<id>`): never a URL, never `data:`;
+- pictures other than library ids (`library:cat`) or ids of uploaded files (`upload:<id>`): never a URL, never `data:`;
 - colours that are not `#rrggbb`, fonts outside the list, decks over `LIMITS` (40 slides, 60 objects per slide, 2000 characters per text).
 
 An external link in the show opens only after the student confirms, with `rel="noopener noreferrer"`.
+
+A photo the student adds (the «Моє фото» button, Ctrl+V or a file dropped on the slide) must be PNG, JPEG, GIF, WebP or BMP, at most 20 MB. SVG is refused. The trainer draws the photo again on a canvas, at most 1920 px on the longer side, so only pixels stay (no scripts, no location data). The photo is kept in this browser (IndexedDB) under a random `upload:<uuid>` id. A site that stores files on its server serves them through `resolveAsset`.
 
 ## Usage
 
@@ -37,6 +39,16 @@ import "edu-slides/style.css"
   selfCheck={true}
 />
 ```
+
+Free mode: no task and no check, plus the «Файл» tab (new deck, open and save a `.json` file with the photos inside, save a slide as a PNG picture). The site keeps the deck, for example in `localStorage`:
+
+```tsx
+import { EduSlides, freeScenario } from "edu-slides/react"
+
+<EduSlides scenario={freeScenario} free selfCheck={false} initialDeck={saved} onChange={(deck) => save(deck)} />
+```
+
+The ribbon has a «На весь екран» button in every mode.
 
 Server grading, in Node:
 

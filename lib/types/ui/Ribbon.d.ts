@@ -1,5 +1,8 @@
-import { type AnimationStart, type Effect, type EffectGroup, type Layout, type ShapeKind, type Slide, type SlideElement, type TextStyle, type TransitionEffect } from "../core/model.ts";
-export type Tab = "home" | "insert" | "design" | "transitions" | "animations" | "show";
+import { type AnimationStart, type Deck, type Effect, type EffectGroup, type Layout, type ShapeKind, type Slide, type SlideElement, type TextStyle, type Theme, type TransitionEffect } from "../core/model.ts";
+import { type SlideAlign } from "../core/ops.ts";
+export type Tab = "file" | "home" | "insert" | "design" | "transitions" | "animations" | "show";
+/** Where a picture from the device goes: on the slide as an object, or under everything as the background. */
+export type UploadTarget = "element" | "background";
 export interface RibbonActions {
     readonly undo: () => void;
     readonly redo: () => void;
@@ -10,28 +13,54 @@ export interface RibbonActions {
     readonly deleteSlide: () => void;
     readonly setLayout: (layout: Layout) => void;
     readonly setStyle: (patch: Partial<TextStyle>) => void;
-    readonly setFill: (color: string) => void;
+    readonly growFont: (step: 1 | -1) => void;
+    readonly setFill: (color: string | null) => void;
+    readonly setStroke: (color: string) => void;
     readonly arrange: (where: "front" | "back") => void;
+    readonly alignToSlide: (where: SlideAlign) => void;
+    readonly copy: () => void;
+    readonly cut: () => void;
+    readonly paste: () => void;
+    readonly canPaste: boolean;
+    readonly duplicateElement: () => void;
     readonly deleteElement: () => void;
     readonly insertText: () => void;
     readonly insertShape: (shape: ShapeKind) => void;
     readonly insertPicture: (asset: string) => void;
+    readonly uploadPicture: (target: UploadTarget) => void;
+    readonly setLink: (link: {
+        readonly slide: string;
+    } | {
+        readonly url: string;
+    } | null) => void;
     readonly setBackground: (color: string) => void;
+    readonly setBackgroundImage: (asset: string | null) => void;
     readonly backgroundToAll: () => void;
+    readonly applyTheme: (theme: Theme) => void;
     readonly setTransition: (effect: TransitionEffect) => void;
     readonly transitionToAll: () => void;
     readonly setAnimation: (group: EffectGroup, effect: Effect) => void;
     readonly setAnimationStart: (start: AnimationStart) => void;
     readonly removeAnimation: () => void;
+    readonly toggleHidden: () => void;
     readonly showFromStart: () => void;
     readonly showFromCurrent: () => void;
+    readonly newDeck: () => void;
+    readonly openFile: () => void;
+    readonly saveFile: () => void;
+    readonly savePicture: () => void;
 }
 interface Props {
     readonly tab: Tab;
     readonly onTab: (tab: Tab) => void;
+    readonly deck: Deck;
     readonly slide: Slide;
     readonly selected: SlideElement | undefined;
     readonly actions: RibbonActions;
+    /** Shows the «Файл» tab: a new deck, open and save a file. */
+    readonly files: boolean;
+    readonly full: boolean;
+    readonly onToggleFull: () => void;
 }
-export declare const Ribbon: ({ tab, onTab, slide, selected, actions: a }: Props) => import("react").JSX.Element;
+export declare const Ribbon: ({ tab, onTab, deck, slide, selected, actions: a, files, full, onToggleFull }: Props) => import("react").JSX.Element;
 export {};

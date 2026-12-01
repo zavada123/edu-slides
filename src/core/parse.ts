@@ -15,6 +15,7 @@ import {
   LAYOUTS,
   LIMITS,
   type Link,
+  LISTS,
   SHAPES,
   type Slide,
   type SlideElement,
@@ -60,7 +61,8 @@ const style = (v: unknown): TextStyle => {
     bold: bool(o.bold ?? false),
     italic: bool(o.italic ?? false),
     underline: bool(o.underline ?? false),
-    align: oneOf<Align>(o.align ?? "left", ["left", "center", "right"])
+    align: oneOf<Align>(o.align ?? "left", ["left", "center", "right"]),
+    list: oneOf(o.list ?? "none", LISTS)
   }
 }
 
@@ -161,6 +163,7 @@ const slide = (v: unknown, slideIds: ReadonlySet<string>): Slide => {
     id: id(o.id),
     layout: oneOf(o.layout, LAYOUTS),
     background: color(o.background),
+    ...(o.backgroundImage === undefined ? {} : { backgroundImage: typeof o.backgroundImage === "string" && isAssetId(o.backgroundImage) ? o.backgroundImage : fail() }),
     elements: parsed,
     hidden: bool(o.hidden ?? false),
     transition: transition(o.transition ?? { effect: "none", duration: 1 }),

@@ -4,8 +4,9 @@
  */
 import type Konva from "konva"
 import { Ellipse, Group, Image as KImage, Line, Rect, Text } from "react-konva"
-import type { ImageElement, ShapeElement, Slide, SlideElement, TextElement, TextStyle } from "../core/model.ts"
-import { pictureUrl, type ResolveAsset, usePicture } from "./pictures.ts"
+import { type ImageElement, listText, type ShapeElement, type Slide, SLIDE_HEIGHT, SLIDE_WIDTH, type SlideElement, type TextElement, type TextStyle } from "../core/model.ts"
+import { libraryPicture } from "../core/library.ts"
+import { type ResolveAsset, useAssetImage } from "./pictures.ts"
 
 const fontStyle = (s: TextStyle): string => [s.italic ? "italic" : "", s.bold ? "bold" : ""].join(" ").trim() || "normal"
 
@@ -24,6 +25,18 @@ const polygon = (shape: ShapeElement["shape"], w: number, h: number): ReadonlyAr
       return [0, h * 0.3, w * 0.62, h * 0.3, w * 0.62, 0, w, h / 2, w * 0.62, h, w * 0.62, h * 0.7, 0, h * 0.7]
     case "callout":
       return [0, 0, w, 0, w, h * 0.72, w * 0.45, h * 0.72, w * 0.2, h, w * 0.25, h * 0.72, 0, h * 0.72]
+    case "hexagon":
+      return [w * 0.25, 0, w * 0.75, 0, w, h / 2, w * 0.75, h, w * 0.25, h, 0, h / 2]
+    case "heart": {
+      const pts: number[] = []
+      for (let i = 0; i < 48; i++) {
+        const t = (i / 48) * Math.PI * 2
+        const x = 16 * Math.sin(t) ** 3
+        const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)
+        pts.push(w / 2 + (x / 34) * w, h * 0.42 - (y / 30) * h)
+      }
+      return pts
+    }
     case "star": {
       const pts: number[] = []
       for (let i = 0; i < 10; i++) {
@@ -43,7 +56,7 @@ const TextBody = ({ el, text, editing, empty }: { readonly el: TextElement | Sha
     width={el.width}
     height={el.height}
     padding={8}
-    text={editing ? "" : text}
+    text={editing ? "" : empty ? text : listText(text, el.style.list)}
     fontFamily={el.style.font}
     fontSize={el.style.size}
     fontStyle={fontStyle(el.style)}
@@ -80,17 +93,39 @@ const ShapeNode = ({ el, editing }: { readonly el: ShapeElement; readonly editin
       {el.shape === "rect" && <Rect width={el.width} height={el.height} {...common} />}
       {el.shape === "roundRect" && <Rect width={el.width} height={el.height} cornerRadius={Math.min(el.width, el.height) * 0.18} {...common} />}
       {el.shape === "ellipse" && <Ellipse x={el.width / 2} y={el.height / 2} radiusX={el.width / 2} radiusY={el.height / 2} {...common} />}
-      {(el.shape === "triangle" || el.shape === "arrow" || el.shape === "callout" || el.shape === "star") && (
+      {(el.shape === "triangle" || el.shape === "arrow" || el.shape === "callout" || el.shape === "star" || el.shape === "hexagon" || el.shape === "heart") && (
         <Line points={[...polygon(el.shape, el.width, el.height)]} closed {...common} lineJoin="round" />
       )}
-      {el.text !== "" && <TextBody el={el.shape === "callout" ? { ...el, height: el.height * 0.72 } : el} text={el.text} editing={editing} />}
+      {el.shape === "line" && (
+        <>
+          {/* A wide invisible band, so a thin line is easy to click and drag. */}
+          <Rect width={el.width} height={el.height} fill="rgba(0,0,0,0.001)" />
+          <Line points={[0, el.height / 2, el.width, el.height / 2]} stroke={el.stroke} strokeWidth={4} lineCap="round" />
+        </>
+      )}
+      {el.text !== "" && el.shape !== "line" && <TextBody el={el.shape === "callout" ? { ...el, height: el.height * 0.72 } : el} text={el.text} editing={editing} />}
     </>
   )
 }
 
 const ImageNode = ({ el, resolve }: { readonly el: ImageElement; readonly resolve: ResolveAsset | undefined }) => {
-  const image = usePicture(pictureUrl(el.asset, resolve))
+  const image = useAssetImage(el.asset, resolve)
   return image ? <KImage image={image} width={el.width} height={el.height} /> : <Rect width={el.width} height={el.height} fill="#e5e7eb" />
+}
+
+/** A background picture fills the slide and keeps its proportions: the parts outside the slide are cut off. */
+const BackgroundImage = ({ asset, resolve }: { readonly asset: string; readonly resolve: ResolveAsset | undefined }) => {
+  const image = useAssetImage(asset, resolve)
+  // A drawing of the library knows its proportions; an SVG without a size reports 300×150 in some browsers.
+  const ratio = libraryPicture(asset)?.ratio ?? (image && image.height > 0 ? image.width / image.height : 0)
+  if (!image || !(ratio > 0)) return null
+  const width = Math.max(SLIDE_WIDTH, SLIDE_HEIGHT * ratio)
+  const height = width / ratio
+  return (
+    <Group clipX={0} clipY={0} clipWidth={SLIDE_WIDTH} clipHeight={SLIDE_HEIGHT} listening={false}>
+      <KImage image={image} x={(SLIDE_WIDTH - width) / 2} y={(SLIDE_HEIGHT - height) / 2} width={width} height={height} listening={false} />
+    </Group>
+  )
 }
 
 export interface ElementHandlers {
@@ -112,7 +147,8 @@ interface Props extends ElementHandlers {
 
 export const SlideElements = ({ slide, editor = false, editingId = null, resolveAsset, nodeRef, onSelect, onEdit, onMoved, onLinkClick }: Props) => (
   <>
-    <Rect width={960} height={540} fill={slide.background} listening={editor} onMouseDown={() => onSelect?.("")} onTap={() => onSelect?.("")} />
+    <Rect width={SLIDE_WIDTH} height={SLIDE_HEIGHT} fill={slide.background} listening={editor} onMouseDown={() => onSelect?.("")} onTap={() => onSelect?.("")} />
+    {slide.backgroundImage !== undefined && <BackgroundImage asset={slide.backgroundImage} resolve={resolveAsset} />}
     {slide.elements.map((el) => (
       <Group
         key={el.id}

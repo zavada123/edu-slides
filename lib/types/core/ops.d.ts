@@ -1,4 +1,4 @@
-import { type Deck, type ImageElement, type Layout, type ShapeElement, type ShapeKind, type Slide, type SlideElement, type TextElement, type Transition } from "./model.ts";
+import { type Deck, type ImageElement, type Layout, type ShapeElement, type ShapeKind, type Slide, type SlideElement, type TextElement, type Theme, type Transition } from "./model.ts";
 /** A short id, unique within a page. */
 export declare const newId: (prefix: string) => string;
 /** The placeholders a layout puts on a new slide, all empty. */
@@ -37,3 +37,14 @@ export declare const newPicture: (asset: string, ratio?: number) => ImageElement
 export declare const findSlide: (deck: Deck, slideId: string) => Slide | undefined;
 /** The text of a slide's title placeholder, trimmed; "" when it has none. */
 export declare const slideTitle: (slide: Slide) => string;
+/** A copy of an object with a new id, moved down and right so the copy does not hide the original. */
+export declare const cloneElement: (element: SlideElement, offset: number) => SlideElement;
+export type SlideAlign = "left" | "center" | "right" | "top" | "middle" | "bottom";
+/** Puts an object at an edge or in the middle of the slide («Вирівняти» in PowerPoint, relative to the slide). */
+export declare const alignToSlide: (deck: Deck, slideId: string, elementId: string, where: SlideAlign) => Deck;
+/** A picture as the background of a slide; `null` takes it away and leaves the colour. */
+export declare const setBackgroundImage: (deck: Deck, slideId: string, asset: string | null) => Deck;
+/** Gives every slide the background of `source`: the colour and the picture, or no picture. */
+export declare const backgroundToAll: (deck: Deck, source: Slide) => Deck;
+/** A theme for the whole deck: the background of every slide, and the colour and font of titles and other text. */
+export declare const applyTheme: (deck: Deck, theme: Theme) => Deck;
