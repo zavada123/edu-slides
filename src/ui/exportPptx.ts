@@ -1,13 +1,15 @@
 /**
  * «Завантажити PowerPoint»: the deck as a .pptx file that PowerPoint, Google Slides and LibreOffice open. Text,
- * shapes, pictures, backgrounds, notes, links and hidden slides go to the file; transitions and animations stay in the
- * trainer. The slide is 960×540 points (the 13.33×7.5 in "widescreen" size), so a model unit is one point and font
- * sizes stay the same. Pictures go in as PNG, drawn on a canvas. pptxgenjs (MIT) loads only when the student saves.
+ * shapes, pictures, backgrounds, notes, links, hidden slides, transitions and animations go to the file (pptxgenjs writes
+ * no motion, so `pptxMotion.ts` adds it to the slide XML). The slide is 960×540 points (the 13.33×7.5 in "widescreen"
+ * size), so a model unit is one point and font sizes stay the same. Pictures go in as PNG, drawn on a canvas. pptxgenjs (MIT) loads only when the student saves.
  */
 import type PptxGenJS from "pptxgenjs"
 import type { Deck, ShapeKind, Slide, SlideElement, TextStyle } from "../core/model.ts"
 import { SLIDE_HEIGHT, SLIDE_WIDTH } from "../core/model.ts"
 import { libraryPicture } from "../core/library.ts"
+import { timingXml, transitionXml, withMotion, type MotionItem } from "../core/pptxMotion.ts"
+import { animationSteps } from "../core/steps.ts"
 import { deckFileName } from "./deckFile.ts"
 import { pictureUrl, type ResolveAsset } from "./pictures.ts"
 import { storedPictureBlob } from "./uploads.ts"
@@ -113,11 +115,14 @@ const link = (el: SlideElement, slideNumbers: ReadonlyMap<string, number>): { hy
   return n === undefined ? {} : { hyperlink: { slide: n } }
 }
 
-const addElement = async (out: PptxGenJS.Slide, el: SlideElement, resolve: ResolveAsset | undefined, slideNumbers: ReadonlyMap<string, number>): Promise<boolean> => {
+/** What became of an object: in the file, left out on purpose (an empty text box), or lost (a picture that did not load). */
+type Added = "added" | "empty" | "missing"
+
+const addElement = async (out: PptxGenJS.Slide, el: SlideElement, resolve: ResolveAsset | undefined, slideNumbers: ReadonlyMap<string, number>): Promise<Added> => {
   const margin = inch(TEXT_MARGIN) * POINTS_PER_INCH
   switch (el.kind) {
     case "text": {
-      if (el.text.trim() === "") return true
+      if (el.text.trim() === "") return "empty"
       out.addText(textRuns(el.text, el.style), {
         ...box(el),
         ...textOptions(el.style),
@@ -127,12 +132,12 @@ const addElement = async (out: PptxGenJS.Slide, el: SlideElement, resolve: Resol
         valign: el.role === "title" ? "middle" : "top",
         ...(el.fill === undefined ? {} : { fill: { color: hex(el.fill) } })
       })
-      return true
+      return "added"
     }
     case "shape": {
       if (el.shape === "line") {
         out.addShape("line", { x: inch(el.x), y: inch(el.y + el.height / 2), w: inch(el.width), h: 0, line: { color: hex(el.stroke), width: 3 }, objectName: el.name, ...(el.rotation === 0 ? {} : { rotate: el.rotation }) })
-        return true
+        return "added"
       }
       out.addText(el.text === "" ? "" : textRuns(el.text, el.style), {
         ...box(el),
@@ -145,18 +150,25 @@ const addElement = async (out: PptxGenJS.Slide, el: SlideElement, resolve: Resol
         margin,
         valign: "middle"
       })
-      return true
+      return "added"
     }
     case "image": {
       const data = await pictureData(el.asset, resolve, el.width, el.height, false)
-      if (data === null) return false
+      if (data === null) return "missing"
       out.addImage({ data, ...box(el), ...link(el, slideNumbers), altText: el.name, objectName: el.name })
-      return true
+      return "added"
     }
   }
 }
 
-const addSlide = async (pptx: PptxGenJS, slide: Slide, resolve: ResolveAsset | undefined, slideNumbers: ReadonlyMap<string, number>): Promise<number> => {
+interface SlideOut {
+  readonly missing: number
+  /** `<p:transition>` and `<p:timing>` for the slide XML. */
+  readonly transition: string
+  readonly timing: string
+}
+
+const addSlide = async (pptx: PptxGenJS, slide: Slide, resolve: ResolveAsset | undefined, slideNumbers: ReadonlyMap<string, number>): Promise<SlideOut> => {
   const out = pptx.addSlide()
   out.background = { color: hex(slide.background) }
   let missing = 0
@@ -166,9 +178,34 @@ const addSlide = async (pptx: PptxGenJS, slide: Slide, resolve: ResolveAsset | u
     else out.background = { data }
   }
   if (slide.hidden) out.hidden = true
-  for (const el of slide.elements) if (!(await addElement(out, el, resolve, slideNumbers))) missing += 1
+  // pptxgenjs gives the n-th object of a slide the shape id n + 2.
+  const spids = new Map<string, number>()
+  for (const el of slide.elements) {
+    const added = await addElement(out, el, resolve, slideNumbers)
+    if (added === "added") spids.set(el.id, spids.size + 2)
+    else if (added === "missing") missing += 1
+  }
   if (slide.notes.trim() !== "") out.addNotes(slide.notes)
-  return missing
+  const steps = animationSteps(slide).map((step) =>
+    step.flatMap((item): MotionItem[] => {
+      const spid = spids.get(item.el.id)
+      return spid === undefined || !item.el.animation ? [] : [{ spid, animation: item.el.animation, delay: item.delay, hasText: item.el.kind !== "image" }]
+    })
+  )
+  return { missing, transition: transitionXml(slide.transition), timing: timingXml(steps) }
+}
+
+/** Adds the transitions and animations to the slide XML of the file that pptxgenjs wrote. */
+const addMotion = async (file: ArrayBuffer, slides: ReadonlyArray<SlideOut>): Promise<Blob> => {
+  const { default: JSZip } = await import("jszip")
+  const zip = await JSZip.loadAsync(file)
+  for (const [i, s] of slides.entries()) {
+    if (s.transition + s.timing === "") continue
+    const path = `ppt/slides/slide${i + 1}.xml`
+    const xml = await zip.file(path)?.async("string")
+    if (xml !== undefined) zip.file(path, withMotion(xml, s.transition, s.timing))
+  }
+  return zip.generateAsync({ type: "blob", mimeType: "application/vnd.openxmlformats-officedocument.presentationml.presentation", compression: "DEFLATE" })
 }
 
 /** Builds the .pptx file. `missing` counts the pictures that could not be read (the file goes without them). */
@@ -179,9 +216,10 @@ export const buildPptx = async (deck: Deck, resolve: ResolveAsset | undefined): 
   pptx.layout = "EDU_SLIDES"
   pptx.title = deckFileName(deck, "")
   const slideNumbers = new Map(deck.slides.map((s, i) => [s.id, i + 1]))
-  let missing = 0
-  for (const slide of deck.slides) missing += await addSlide(pptx, slide, resolve, slideNumbers)
-  const file = await pptx.write({ outputType: "blob" })
-  if (!(file instanceof Blob)) throw new Error("pptxgenjs gave no Blob")
-  return { file, missing }
+  const slides: SlideOut[] = []
+  for (const slide of deck.slides) slides.push(await addSlide(pptx, slide, resolve, slideNumbers))
+  const written = await pptx.write({ outputType: "arraybuffer" })
+  if (!(written instanceof ArrayBuffer)) throw new Error("pptxgenjs gave no ArrayBuffer")
+  const file = await addMotion(written, slides)
+  return { file, missing: slides.reduce((n, s) => n + s.missing, 0) }
 }
