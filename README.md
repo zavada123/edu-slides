@@ -40,7 +40,7 @@ import "edu-slides/style.css"
 />
 ```
 
-Free mode: no task and no check, plus the «Файл» tab (new deck, open and save a `.json` file with the photos inside, save a slide as a PNG picture). The site keeps the deck, for example in `localStorage`:
+Free mode: no task and no check, plus the «Файл» tab: new deck, open and save a `.json` file with the photos inside, download a PowerPoint file (`.pptx`, made by [pptxgenjs](https://github.com/gitbrent/PptxGenJS), MIT, loaded only on that click), save a slide as a PNG picture. The `.pptx` keeps text, lists, shapes, pictures, backgrounds, links, notes and hidden slides; transitions and animations stay in the trainer. Text that the student is typing is saved when the page is hidden or reloaded. The site keeps the deck, for example in `localStorage`:
 
 ```tsx
 import { EduSlides, freeScenario } from "edu-slides/react"

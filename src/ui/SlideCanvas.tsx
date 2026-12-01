@@ -1,5 +1,6 @@
 import type Konva from "konva"
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useSaveOnLeave } from "./saveOnLeave.ts"
 import { Layer, Stage, Transformer } from "react-konva"
 import { type Slide, SLIDE_HEIGHT, SLIDE_WIDTH, type SlideElement } from "../core/model.ts"
 import type { ResolveAsset } from "./pictures.ts"
@@ -170,6 +171,7 @@ const TextEditor = ({ el, scale, onCommit, onClose }: {
     }
     return () => latest.current.onCommit(latest.current.value)
   }, [])
+  useSaveOnLeave(() => latest.current.onCommit(latest.current.value))
   const onDone = () => onClose()
   return (
     <textarea

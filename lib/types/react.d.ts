@@ -6,3 +6,4 @@ export { pictureUrl, type ResolveAsset } from "./ui/pictures.ts";
 export { scenarios, scenarioById, nextScenario } from "./scenarios/index.ts";
 export { freeScenario } from "./scenarios/free.ts";
 export { saveDeckFile, openDeckFile, uploadedAssets } from "./ui/deckFile.ts";
+export { buildPptx } from "./ui/exportPptx.ts";

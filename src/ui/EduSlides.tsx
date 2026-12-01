@@ -7,12 +7,14 @@ import * as ops from "../core/ops.ts"
 import { buildDeck } from "../core/start.ts"
 import type { Scenario } from "../scenarios/types.ts"
 import { deckFileName, download, openDeckFile, saveDeckFile } from "./deckFile.ts"
+import { buildPptx } from "./exportPptx.ts"
 import { useFullScreen } from "./fullscreen.ts"
 import type { ResolveAsset } from "./pictures.ts"
 import { Ribbon, type RibbonActions, type Tab, type UploadTarget } from "./Ribbon.tsx"
 import { SlideCanvas } from "./SlideCanvas.tsx"
 import { SlideShow } from "./SlideShow.tsx"
 import { TaskPanel } from "./TaskPanel.tsx"
+import { useSaveOnLeave } from "./saveOnLeave.ts"
 import { Thumbs } from "./Thumbs.tsx"
 import { PICTURE_TYPES, storePicture } from "./uploads.ts"
 
@@ -287,7 +289,18 @@ export const EduSlides = ({ scenario, initialDeck, onChange, onCheck, selfCheck 
     saveFile: () => {
       void saveDeckFile(deck).catch(() => setNotice("Не вдалося зберегти файл."))
     },
-    savePicture
+    savePicture,
+    savePptx: () => {
+      setNotice("Готую файл PowerPoint…")
+      void buildPptx(deck, resolveAsset)
+        .then(({ file, missing }) => {
+          const url = URL.createObjectURL(file)
+          download(url, deckFileName(deck, ".pptx"))
+          window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
+          setNotice(missing > 0 ? `Файл готовий, але ${missing} фото не вдалося додати.` : "Файл PowerPoint готовий. Переходи й анімація в ньому не зберігаються.")
+        })
+        .catch(() => setNotice("Не вдалося створити файл PowerPoint."))
+    }
   }
 
   // Keyboard shortcuts of a presentation program, while the trainer has the focus or nothing else does.
@@ -462,6 +475,9 @@ export const EduSlides = ({ scenario, initialDeck, onChange, onCheck, selfCheck 
 /** Speaker notes of a slide, under the slide as in PowerPoint. Saved when the field loses the focus. */
 const Notes = ({ notes, onCommit }: { readonly notes: string; readonly onCommit: (notes: string) => void }) => {
   const [value, setValue] = useState(notes)
+  const latest = useRef(value)
+  latest.current = value
+  useSaveOnLeave(() => onCommit(latest.current))
   return (
     <textarea
       className="esl-notes"

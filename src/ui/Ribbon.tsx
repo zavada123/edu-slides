@@ -90,6 +90,7 @@ export interface RibbonActions {
   readonly openFile: () => void
   readonly saveFile: () => void
   readonly savePicture: () => void
+  readonly savePptx: () => void
 }
 
 interface Props {
@@ -232,9 +233,10 @@ export const Ribbon = ({ tab, onTab, deck, slide, selected, actions: a, files, f
               <Btn command="file.save" label="Зберегти у файл" icon="💾" wide onClick={a.saveFile} />
             </Group>
             <Group title="Експорт">
+              <Btn command="file.pptx" label="Завантажити PowerPoint (.pptx)" icon="📊" wide onClick={a.savePptx} />
               <Btn command="file.png" label="Зберегти слайд як малюнок" icon="🖼" wide onClick={a.savePicture} />
             </Group>
-            <p className="esl-tip">Презентація сама зберігається в цьому браузері. Щоб перенести її на інший комп'ютер, збережи її у файл.</p>
+            <p className="esl-tip">Презентація з фото сама зберігається в цьому браузері. Щоб надіслати її або перенести на інший комп'ютер, завантаж файл PowerPoint.</p>
           </>
         )}
         {tab === "home" && (

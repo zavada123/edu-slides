@@ -49,6 +49,7 @@ export interface RibbonActions {
     readonly openFile: () => void;
     readonly saveFile: () => void;
     readonly savePicture: () => void;
+    readonly savePptx: () => void;
 }
 interface Props {
     readonly tab: Tab;
