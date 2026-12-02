@@ -1,0 +1,439 @@
+/*
+ * The ribbon, as in PowerPoint for Microsoft 365: a coloured title bar, the tabs on the grey frame of the window and
+ * the commands of the open tab on a white card with rounded corners.
+ */
+.esl-ribbon {
+  background: var(--esl-frame);
+  padding-bottom: 6px;
+}
+
+.esl-titlebar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 8px;
+  background: var(--esl-accent);
+  color: #fff;
+}
+
+.esl-quick {
+  display: flex;
+  gap: 2px;
+}
+
+.esl-quick .esl-btn {
+  min-width: 30px;
+  height: 28px;
+  color: #fff;
+}
+
+.esl-quick .esl-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.esl-quick .esl-btn:disabled {
+  opacity: 0.5;
+}
+
+.esl-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  /* The title stays in the middle of the bar, as in PowerPoint: the quick buttons on the left are balanced here. */
+  margin-right: 70px;
+  font-size: 13px;
+}
+
+.esl-title-icon {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+}
+
+.esl-title-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.esl-tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 8px 4px 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.esl-tablist {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.esl-tab {
+  position: relative;
+  flex: 0 0 auto;
+  padding: 6px 12px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--esl-text) !important;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.esl-tab:hover {
+  background: var(--esl-hover);
+}
+
+.esl-tab[aria-selected="true"] {
+  color: var(--esl-accent) !important;
+  font-weight: 600;
+}
+
+.esl-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 2px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--esl-accent);
+}
+
+.esl-tab:focus-visible,
+.esl-top-btn:focus-visible,
+.esl-btn:focus-visible {
+  outline: 2px solid var(--esl-accent);
+  outline-offset: 1px;
+}
+
+.esl-tabs-end {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+  padding-left: 8px;
+}
+
+.esl-top-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--esl-line);
+  border-radius: 6px;
+  background: #fff;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.esl-top-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.esl-top-btn:hover {
+  background: var(--esl-hover);
+}
+
+.esl-top-btn.is-primary {
+  border-color: var(--esl-accent);
+  background: var(--esl-accent);
+  color: #fff !important;
+}
+
+.esl-top-btn.is-primary:hover {
+  background: var(--esl-accent-dark);
+}
+
+.esl-top-btn[aria-pressed="true"] {
+  border-color: var(--esl-accent);
+  background: var(--esl-accent-soft);
+  color: var(--esl-accent) !important;
+}
+
+.esl-panel {
+  display: flex;
+  align-items: stretch;
+  min-height: 98px;
+  margin: 0 8px;
+  padding: 6px 4px 3px;
+  border: 1px solid var(--esl-card-line);
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  overflow-x: auto;
+}
+
+.esl-group {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 0 8px;
+}
+
+.esl-group + .esl-group::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 4px;
+  bottom: 4px;
+  width: 1px;
+  background: var(--esl-card-line);
+}
+
+.esl-group-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 72px;
+}
+
+.esl-group-body.is-rows {
+  flex-direction: column;
+  justify-content: space-around;
+  gap: 4px;
+}
+
+.esl-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.esl-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+
+.esl-stack .esl-btn {
+  height: 24px;
+  min-width: 24px;
+}
+
+.esl-stack .esl-btn.is-icon {
+  width: 28px;
+}
+
+.esl-stack > .esl-select {
+  height: 26px;
+  margin-bottom: 4px;
+}
+
+.esl-group-title {
+  margin-top: 2px;
+  color: var(--esl-muted);
+  font-size: 11px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.esl-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 5px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  font-size: 13px !important;
+}
+
+.esl-btn:hover:not(:disabled) {
+  background: var(--esl-hover);
+}
+
+.esl-btn[aria-pressed="true"],
+.esl-btn[aria-expanded="true"] {
+  background: var(--esl-pressed);
+  border-color: var(--esl-pressed-line);
+}
+
+.esl-btn:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+
+.esl-btn.is-wide {
+  padding: 0 8px 0 5px;
+}
+
+.esl-btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.esl-btn-icon svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.6;
+}
+
+.esl-btn.is-large {
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 4px;
+  min-width: 56px;
+  max-width: 88px;
+  height: 72px;
+  padding: 6px 6px 4px;
+  white-space: normal;
+  line-height: 1.15;
+  text-align: center;
+  font-size: 12px !important;
+}
+
+.esl-btn.is-large .esl-btn-icon svg {
+  width: 30px;
+  height: 30px;
+  stroke-width: 1.4;
+}
+
+.esl-btn.is-large .esl-color-icon svg {
+  width: 26px;
+  height: 26px;
+}
+
+.esl-chevron {
+  flex: 0 0 auto;
+  width: 12px;
+  height: 12px;
+  margin-left: -2px;
+  opacity: 0.7;
+}
+
+.esl-btn.is-large .esl-chevron {
+  margin: -3px 0 0;
+}
+
+.esl-btn.is-icon.is-menu {
+  gap: 1px;
+  padding-right: 2px;
+}
+
+.esl-letter {
+  display: inline-block;
+  min-width: 18px;
+  font-size: 16px;
+  font-family: "Segoe UI", system-ui, Arial, sans-serif;
+  text-align: center;
+}
+
+.esl-letter.is-serif {
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.esl-letter.is-small {
+  font-size: 13px;
+}
+
+.esl-color-icon {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+
+.esl-color-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.esl-color-bar {
+  width: 18px;
+  height: 4px;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  border-radius: 1px;
+}
+
+.esl-divider {
+  align-self: stretch;
+  width: 1px;
+  margin: 4px 3px;
+  background: var(--esl-card-line);
+}
+
+.esl-star.is-entrance {
+  color: #2e8540;
+  fill: #8fd19e;
+}
+
+.esl-star.is-emphasis {
+  color: #b7791f;
+  fill: #f6d860;
+}
+
+.esl-star.is-exit {
+  color: #c53030;
+  fill: #f4a3a3;
+}
+
+.esl-btn:disabled .esl-star {
+  fill: none;
+}
+
+.esl-select {
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--esl-card-line);
+  border-radius: 4px;
+  background: #fff;
+  font: inherit;
+  font-size: 13px;
+  max-width: 150px;
+}
+
+.esl-select:hover:not(:disabled) {
+  border-color: var(--esl-muted);
+}
+
+.esl-select.is-narrow {
+  width: 60px;
+}
+
+/* Phones and narrow windows: no title, icons without text at the top, bigger buttons for a finger. */
+@media (max-width: 760px) {
+  .esl-title,
+  .esl-top-label {
+    display: none;
+  }
+
+  .esl-titlebar {
+    height: 32px;
+  }
+
+  .esl-panel {
+    margin: 0 6px;
+  }
+
+  .esl-btn {
+    min-width: 36px;
+    height: 36px;
+  }
+
+  .esl-stack .esl-btn {
+    height: 30px;
+  }
+
+  .esl-btn.is-large {
+    height: 76px;
+  }
+}

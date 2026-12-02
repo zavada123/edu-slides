@@ -1,19 +1,33 @@
+import { ChevronDown, Palette } from "lucide-react"
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { type Layout, PALETTE } from "../core/model.ts"
 
+/**
+ * How a ribbon button looks, as in PowerPoint: `icon` is a small square button with an icon only, `wide` is a small
+ * button with the icon and the text in one line, `large` is a tall button with a big icon over the text.
+ */
+type Look = "icon" | "wide" | "large"
+
+const lookOf = (wide: boolean | undefined, large: boolean | undefined): Look => (large ? "large" : wide ? "wide" : "icon")
+
 /** A button of the ribbon. `command` names the action for guides and tests, as `data-u-command` does in edu-sheets. */
-export const Btn = ({ command, label, icon, onClick, disabled, pressed, wide }: {
+export const Btn = ({ command, label, caption, icon, onClick, disabled, pressed, wide, large }: {
   readonly command: string
   readonly label: string
+  /** The shorter text on a wide or large button; the full `label` stays the tooltip and the accessible name. */
+  readonly caption?: string
   readonly icon?: ReactNode
   readonly onClick: () => void
   readonly disabled?: boolean
   readonly pressed?: boolean
   readonly wide?: boolean
-}) => (
+  readonly large?: boolean
+}) => {
+  const look = lookOf(wide, large)
+  return (
   <button
     type="button"
-    className={`esl-btn ${wide ? "is-wide" : ""}`}
+    className={`esl-btn is-${look}`}
     data-command={command}
     title={label}
     aria-label={label}
@@ -22,18 +36,27 @@ export const Btn = ({ command, label, icon, onClick, disabled, pressed, wide }: 
     onClick={onClick}
   >
     {icon !== undefined && <span className="esl-btn-icon" aria-hidden="true">{icon}</span>}
-    {wide && <span className="esl-btn-label">{label}</span>}
+    {look !== "icon" && <span className="esl-btn-label">{caption ?? label}</span>}
   </button>
-)
+  )
+}
+
+/** Small buttons one over the other, next to a large button, as in the «Буфер обміну» group of PowerPoint. */
+export const Stack = ({ children }: { readonly children: ReactNode }) => <div className="esl-stack">{children}</div>
 
 /** A button that opens a small panel under it (layouts, shapes, pictures, colours). */
-export const Menu = ({ command, label, icon, children, disabled }: {
+export const Menu = ({ command, label, caption, icon, children, disabled, large, iconOnly }: {
   readonly command: string
   readonly label: string
+  readonly caption?: string
   readonly icon: ReactNode
   readonly children: (close: () => void) => ReactNode
   readonly disabled?: boolean
+  readonly large?: boolean
+  /** A small button with the icon and the arrow only; the label is the tooltip. */
+  readonly iconOnly?: boolean
 }) => {
+  const look: Look = large ? "large" : iconOnly ? "icon" : "wide"
   const [open, setOpen] = useState(false)
   const [at, setAt] = useState({ top: 0, left: 0 })
   const box = useRef<HTMLDivElement>(null)
@@ -93,9 +116,20 @@ export const Menu = ({ command, label, icon, children, disabled }: {
   }, [open])
   return (
     <div className="esl-menu" ref={box}>
-      <button type="button" className="esl-btn is-wide" data-command={command} title={label} aria-expanded={open} disabled={disabled} onClick={toggle}>
+      <button
+        type="button"
+        className={`esl-btn is-${look} is-menu`}
+        data-command={command}
+        title={label}
+        aria-label={look === "icon" ? label : undefined}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        disabled={disabled}
+        onClick={toggle}
+      >
         <span className="esl-btn-icon" aria-hidden="true">{icon}</span>
-        <span className="esl-btn-label">{label} ▾</span>
+        {look !== "icon" && <span className="esl-btn-label">{caption ?? label}</span>}
+        <ChevronDown className="esl-chevron" aria-hidden="true" />
       </button>
       {open && <div ref={panel} className="esl-menu-panel" role="menu" style={at}>{children(() => setOpen(false))}</div>}
     </div>
@@ -127,7 +161,7 @@ export const Swatches = ({ command, current, onPick, onNone }: {
       />
     ))}
     <label className="esl-swatch-more" title="Інші кольори">
-      <span aria-hidden="true">🎨</span> Інші кольори
+      <Palette className="esl-menu-svg" aria-hidden="true" /> Інші кольори
       <ColorInput command={`${command}:custom`} start={current ?? "#2563eb"} onPick={onPick} />
     </label>
   </div>

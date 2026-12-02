@@ -5,6 +5,7 @@ import { freeScenario } from "../scenarios/free.ts"
 import { nextScenario, scenarioById, scenarios } from "../scenarios/index.ts"
 import { EduSlides } from "../react.ts"
 import "../ui/slides.css"
+import "../ui/ribbon.css"
 import "./demo.css"
 
 const FREE = "free"
