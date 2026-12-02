@@ -2,7 +2,7 @@ import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite"
 
 // The package build: two ES entries and one CSS file in lib/. The demo build (vite.config.ts) goes to dist/.
-// React and Konva stay outside: the page that uses the package installs them once and bundles them itself.
+// React, Konva, pptxgenjs and JSZip stay outside: the page that uses the package installs them once and bundles them itself.
 export default defineConfig({
   plugins: [react()],
   build: {
@@ -17,7 +17,7 @@ export default defineConfig({
       cssFileName: "style"
     },
     rollupOptions: {
-      external: [/^react($|\/)/, /^react-dom($|\/)/, /^konva($|\/)/, /^react-konva($|\/)/]
+      external: [/^react($|\/)/, /^react-dom($|\/)/, /^konva($|\/)/, /^react-konva($|\/)/, /^pptxgenjs($|\/)/, /^jszip($|\/)/]
     }
   }
 })

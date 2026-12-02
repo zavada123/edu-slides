@@ -11,6 +11,9 @@ export type Color = string;
 export declare const FONTS: readonly ["Arial", "Georgia", "Verdana", "Trebuchet MS", "Courier New", "Comic Sans MS"];
 export type Font = (typeof FONTS)[number];
 export type Align = "left" | "center" | "right";
+/** A list in a text box: each line gets a bullet or a number, as the «Маркери» and «Нумерація» buttons do. */
+export declare const LISTS: readonly ["none", "bullet", "number"];
+export type ListKind = (typeof LISTS)[number];
 export interface TextStyle {
     readonly font: Font;
     /** Points as on the ribbon: 8…96. */
@@ -20,11 +23,12 @@ export interface TextStyle {
     readonly italic: boolean;
     readonly underline: boolean;
     readonly align: Align;
+    readonly list: ListKind;
 }
 export declare const DEFAULT_TEXT_STYLE: TextStyle;
 /** What a text box is for: a layout puts a title or body placeholder; a caption is a box the student adds. */
 export type TextRole = "title" | "body" | "caption";
-export declare const SHAPES: readonly ["rect", "roundRect", "ellipse", "triangle", "star", "arrow", "callout"];
+export declare const SHAPES: readonly ["rect", "roundRect", "ellipse", "triangle", "star", "arrow", "callout", "hexagon", "heart", "line"];
 export type ShapeKind = (typeof SHAPES)[number];
 /** Animation effects, grouped as in the textbooks: entrance, emphasis and exit. */
 export declare const EFFECTS: {
@@ -95,6 +99,8 @@ export interface Slide {
     readonly id: string;
     readonly layout: Layout;
     readonly background: Color;
+    /** A picture over the whole slide, under the objects (library or upload id). The colour shows while it loads. */
+    readonly backgroundImage?: string;
     readonly elements: ReadonlyArray<SlideElement>;
     readonly hidden: boolean;
     readonly transition: Transition;
@@ -125,4 +131,16 @@ export declare const PALETTE: ReadonlyArray<{
 export declare const isElementOf: <K extends SlideElement["kind"]>(kind: K) => (element: SlideElement) => element is Extract<SlideElement, {
     kind: K;
 }>;
+/** A ready design for the whole deck («Теми» on «Конструктор»): background and the colours and font of the text. */
+export interface Theme {
+    readonly id: string;
+    readonly name: string;
+    readonly background: Color;
+    readonly title: Color;
+    readonly text: Color;
+    readonly font: Font;
+}
+export declare const THEMES: ReadonlyArray<Theme>;
+/** The text as a list shows it: «• » or «1. » before each line that is not empty. */
+export declare const listText: (text: string, list: ListKind) => string;
 export {};

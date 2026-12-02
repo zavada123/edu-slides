@@ -16,6 +16,10 @@ export type Font = (typeof FONTS)[number]
 
 export type Align = "left" | "center" | "right"
 
+/** A list in a text box: each line gets a bullet or a number, as the «Маркери» and «Нумерація» buttons do. */
+export const LISTS = ["none", "bullet", "number"] as const
+export type ListKind = (typeof LISTS)[number]
+
 export interface TextStyle {
   readonly font: Font
   /** Points as on the ribbon: 8…96. */
@@ -25,6 +29,7 @@ export interface TextStyle {
   readonly italic: boolean
   readonly underline: boolean
   readonly align: Align
+  readonly list: ListKind
 }
 
 export const DEFAULT_TEXT_STYLE: TextStyle = {
@@ -34,13 +39,14 @@ export const DEFAULT_TEXT_STYLE: TextStyle = {
   bold: false,
   italic: false,
   underline: false,
-  align: "left"
+  align: "left",
+  list: "none"
 }
 
 /** What a text box is for: a layout puts a title or body placeholder; a caption is a box the student adds. */
 export type TextRole = "title" | "body" | "caption"
 
-export const SHAPES = ["rect", "roundRect", "ellipse", "triangle", "star", "arrow", "callout"] as const
+export const SHAPES = ["rect", "roundRect", "ellipse", "triangle", "star", "arrow", "callout", "hexagon", "heart", "line"] as const
 export type ShapeKind = (typeof SHAPES)[number]
 
 /** Animation effects, grouped as in the textbooks: entrance, emphasis and exit. */
@@ -119,6 +125,8 @@ export interface Slide {
   readonly id: string
   readonly layout: Layout
   readonly background: Color
+  /** A picture over the whole slide, under the objects (library or upload id). The colour shows while it loads. */
+  readonly backgroundImage?: string
   readonly elements: ReadonlyArray<SlideElement>
   readonly hidden: boolean
   readonly transition: Transition
@@ -154,7 +162,10 @@ export const SHAPE_NAMES: Readonly<Record<ShapeKind, string>> = {
   triangle: "Трикутник",
   star: "Зірка",
   arrow: "Стрілка",
-  callout: "Виноска"
+  callout: "Виноска",
+  hexagon: "Шестикутник",
+  heart: "Серце",
+  line: "Лінія"
 }
 
 export const EFFECT_NAMES: Readonly<Record<Effect, string>> = {
@@ -203,3 +214,38 @@ export const PALETTE: ReadonlyArray<{ readonly color: Color; readonly name: stri
 
 export const isElementOf = <K extends SlideElement["kind"]>(kind: K) =>
   (element: SlideElement): element is Extract<SlideElement, { kind: K }> => element.kind === kind
+
+/** A ready design for the whole deck («Теми» on «Конструктор»): background and the colours and font of the text. */
+export interface Theme {
+  readonly id: string
+  readonly name: string
+  readonly background: Color
+  readonly title: Color
+  readonly text: Color
+  readonly font: Font
+}
+
+export const THEMES: ReadonlyArray<Theme> = [
+  { id: "office", name: "Звичайна", background: "#ffffff", title: "#1f2937", text: "#374151", font: "Arial" },
+  { id: "sky", name: "Небо", background: "#dbeafe", title: "#1e3a8a", text: "#1e40af", font: "Verdana" },
+  { id: "forest", name: "Ліс", background: "#dcfce7", title: "#14532d", text: "#166534", font: "Trebuchet MS" },
+  { id: "sun", name: "Сонечко", background: "#fef3c7", title: "#9a3412", text: "#78350f", font: "Comic Sans MS" },
+  { id: "night", name: "Ніч", background: "#1e1b4b", title: "#fde68a", text: "#e0e7ff", font: "Georgia" },
+  { id: "berry", name: "Ягідка", background: "#fce7f3", title: "#9d174d", text: "#831843", font: "Verdana" },
+  { id: "school", name: "Шкільна дошка", background: "#14532d", title: "#ffffff", text: "#dcfce7", font: "Comic Sans MS" },
+  { id: "ukraine", name: "Синьо-жовта", background: "#2563eb", title: "#facc15", text: "#ffffff", font: "Arial" }
+]
+
+/** The text as a list shows it: «• » or «1. » before each line that is not empty. */
+export const listText = (text: string, list: ListKind): string => {
+  if (list === "none") return text
+  let n = 0
+  return text
+    .split("\n")
+    .map((line) => {
+      if (line.trim() === "") return line
+      n += 1
+      return `${list === "bullet" ? "•" : `${n}.`} ${line}`
+    })
+    .join("\n")
+}

@@ -1,5 +1,6 @@
 import type Konva from "konva"
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useSaveOnLeave } from "./saveOnLeave.ts"
 import { Layer, Stage, Transformer } from "react-konva"
 import { type Slide, SLIDE_HEIGHT, SLIDE_WIDTH, type SlideElement } from "../core/model.ts"
 import type { ResolveAsset } from "./pictures.ts"
@@ -13,6 +14,12 @@ interface Props {
   readonly onSelect: (id: string | null) => void
   readonly onEdit: (id: string | null) => void
   readonly onChange: (id: string, patch: Partial<SlideElement>) => void
+  /** A picture file dropped on the slide from the device. */
+  readonly onDropFile: (file: File) => void
+  /** The Konva stage, to save the slide as a picture. */
+  readonly stageRef: React.RefObject<Konva.Stage | null>
+  /** The transformer, hidden while the slide is saved as a picture. */
+  readonly transformerRef: React.RefObject<Konva.Transformer | null>
 }
 
 /** Size of the slide on screen: as large as the workspace allows, 16:9. */
@@ -35,12 +42,12 @@ const useFit = (box: React.RefObject<HTMLDivElement | null>): number => {
 }
 
 /** The slide being edited: drag, resize and rotate objects, double-click to type. */
-export const SlideCanvas = ({ slide, selectedId, editingId, resolveAsset, onSelect, onEdit, onChange }: Props) => {
+export const SlideCanvas = ({ slide, selectedId, editingId, resolveAsset, onSelect, onEdit, onChange, onDropFile, stageRef, transformerRef: transformer }: Props) => {
   const box = useRef<HTMLDivElement>(null)
   const width = useFit(box)
   const scale = width / SLIDE_WIDTH
   const nodes = useRef(new Map<string, Konva.Group>())
-  const transformer = useRef<Konva.Transformer>(null)
+  const [dropping, setDropping] = useState(false)
   const selected = slide.elements.find((e) => e.id === selectedId)
   const editing = slide.elements.find((e) => e.id === editingId)
 
@@ -73,9 +80,28 @@ export const SlideCanvas = ({ slide, selectedId, editingId, resolveAsset, onSele
   }
 
   return (
-    <div className="esl-workspace" ref={box}>
+    <div
+      className={`esl-workspace ${dropping ? "is-dropping" : ""}`}
+      ref={box}
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes("Files")) return
+        e.preventDefault()
+        e.dataTransfer.dropEffect = "copy"
+        setDropping(true)
+      }}
+      onDragLeave={(e) => {
+        if (!(e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget))) setDropping(false)
+      }}
+      onDrop={(e) => {
+        const file = e.dataTransfer.files[0]
+        setDropping(false)
+        if (!file) return
+        e.preventDefault()
+        onDropFile(file)
+      }}
+    >
       <div className="esl-stage" style={{ width, height: width * (SLIDE_HEIGHT / SLIDE_WIDTH) }} data-target="slide">
-        <Stage width={width} height={width * (SLIDE_HEIGHT / SLIDE_WIDTH)} scaleX={scale} scaleY={scale}>
+        <Stage ref={stageRef} width={width} height={width * (SLIDE_HEIGHT / SLIDE_WIDTH)} scaleX={scale} scaleY={scale}>
           <Layer>
             <SlideElements
               slide={slide}
@@ -145,6 +171,7 @@ const TextEditor = ({ el, scale, onCommit, onClose }: {
     }
     return () => latest.current.onCommit(latest.current.value)
   }, [])
+  useSaveOnLeave(() => latest.current.onCommit(latest.current.value))
   const onDone = () => onClose()
   return (
     <textarea

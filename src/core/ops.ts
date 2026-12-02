@@ -16,6 +16,7 @@ import {
   type TextElement,
   type TextRole,
   type TextStyle,
+  type Theme,
   type Transition
 } from "./model.ts"
 
@@ -83,11 +84,32 @@ const replaceSlide = (deck: Deck, slideId: string, f: (s: Slide) => Slide): Deck
   slides: deck.slides.map((s) => (s.id === slideId ? f(s) : s))
 })
 
+/**
+ * A new slide looks like the slide before it, as after a theme in PowerPoint: the same background picture, and the
+ * colour and font of its title and of its other text.
+ */
+const followDesign = (slide: Slide, before: Slide): Slide => {
+  const styleOf = (title: boolean) =>
+    before.elements.find((e): e is TextElement => e.kind === "text" && (e.role === "title") === title)?.style
+  const title = styleOf(true)
+  // The subtitle of a title slide is grey on purpose; the text of the next slide takes the colour of the title then.
+  const text = before.layout === "title" ? title : styleOf(false) ?? title
+  return {
+    ...slide,
+    ...(before.backgroundImage === undefined ? {} : { backgroundImage: before.backgroundImage }),
+    elements: slide.elements.map((e) => {
+      if (e.kind !== "text") return e
+      const from = e.role === "title" ? title : text
+      return from ? { ...e, style: { ...e.style, color: from.color, font: from.font } } : e
+    })
+  }
+}
+
 /** Inserts a slide after `index` (-1 puts it first). A new slide takes the background of the one before it. */
 export const addSlide = (deck: Deck, index: number, layout: Layout): { readonly deck: Deck; readonly slideId: string } => {
   if (deck.slides.length >= LIMITS.slides) return { deck, slideId: deck.slides[index]?.id ?? "" }
   const before = deck.slides[index]
-  const slide = newSlide(layout, before?.background ?? "#ffffff")
+  const slide = before ? followDesign(newSlide(layout, before.background), before) : newSlide(layout)
   const withTransition = before ? { ...slide, transition: before.transition } : slide
   const slides = [...deck.slides.slice(0, index + 1), withTransition, ...deck.slides.slice(index + 1)]
   return { deck: { slides }, slideId: slide.id }
@@ -183,9 +205,9 @@ export const newTextBox = (text = ""): TextElement => ({
 })
 
 export const newShape = (shape: ShapeKind): ShapeElement => {
-  const wide = shape === "arrow" || shape === "callout" || shape === "rect" || shape === "roundRect"
+  const wide = shape === "arrow" || shape === "callout" || shape === "rect" || shape === "roundRect" || shape === "line"
   const width = wide ? 260 : 180
-  const height = shape === "arrow" ? 110 : 180
+  const height = shape === "arrow" ? 110 : shape === "line" ? 24 : 180
   return {
     id: newId("f"),
     name: SHAPE_NAMES[shape],
@@ -205,11 +227,12 @@ export const newShape = (shape: ShapeKind): ShapeElement => {
 
 /** A library picture, about a third of the slide high, in the middle. */
 export const newPicture = (asset: string, ratio = libraryPicture(asset)?.ratio ?? 1): ImageElement => {
-  const height = 200
+  // A wide photo stays inside the slide: at most 80 % of its width, at most 60 % of its height.
+  const height = Math.round(Math.min(ratio >= 1 ? 300 : 360, (SLIDE_WIDTH * 0.8) / ratio, SLIDE_HEIGHT * 0.6))
   const width = Math.round(height * ratio)
   return {
     id: newId("p"),
-    name: libraryPicture(asset)?.name ?? "Малюнок",
+    name: libraryPicture(asset)?.name ?? (asset.startsWith("upload:") ? "Моє фото" : "Малюнок"),
     kind: "image",
     asset,
     x: SLIDE_WIDTH / 2 - width / 2,
@@ -225,3 +248,65 @@ export const findSlide = (deck: Deck, slideId: string): Slide | undefined => dec
 /** The text of a slide's title placeholder, trimmed; "" when it has none. */
 export const slideTitle = (slide: Slide): string =>
   (slide.elements.find((e): e is TextElement => e.kind === "text" && e.role === "title")?.text ?? "").trim()
+
+/** A copy of an object with a new id, moved down and right so the copy does not hide the original. */
+export const cloneElement = (element: SlideElement, offset: number): SlideElement => ({
+  ...element,
+  id: newId(element.kind[0] ?? "e"),
+  x: element.x + offset,
+  y: element.y + offset
+})
+
+export type SlideAlign = "left" | "center" | "right" | "top" | "middle" | "bottom"
+
+/** Puts an object at an edge or in the middle of the slide («Вирівняти» in PowerPoint, relative to the slide). */
+export const alignToSlide = (deck: Deck, slideId: string, elementId: string, where: SlideAlign): Deck =>
+  replaceSlide(deck, slideId, (s) => ({
+    ...s,
+    elements: s.elements.map((e) => {
+      if (e.id !== elementId) return e
+      switch (where) {
+        case "left":
+          return { ...e, x: 0 }
+        case "center":
+          return { ...e, x: Math.round((SLIDE_WIDTH - e.width) / 2) }
+        case "right":
+          return { ...e, x: SLIDE_WIDTH - e.width }
+        case "top":
+          return { ...e, y: 0 }
+        case "middle":
+          return { ...e, y: Math.round((SLIDE_HEIGHT - e.height) / 2) }
+        case "bottom":
+          return { ...e, y: SLIDE_HEIGHT - e.height }
+      }
+    })
+  }))
+
+/** A picture as the background of a slide; `null` takes it away and leaves the colour. */
+export const setBackgroundImage = (deck: Deck, slideId: string, asset: string | null): Deck =>
+  replaceSlide(deck, slideId, (s) => {
+    const { backgroundImage: _old, ...rest } = s
+    return asset === null ? rest : { ...rest, backgroundImage: asset }
+  })
+
+/** Gives every slide the background of `source`: the colour and the picture, or no picture. */
+export const backgroundToAll = (deck: Deck, source: Slide): Deck => ({
+  slides: deck.slides.map((s) => {
+    const { backgroundImage: _old, ...rest } = s
+    return source.backgroundImage === undefined ? { ...rest, background: source.background } : { ...rest, background: source.background, backgroundImage: source.backgroundImage }
+  })
+})
+
+/** A theme for the whole deck: the background of every slide, and the colour and font of titles and other text. */
+export const applyTheme = (deck: Deck, theme: Theme): Deck => ({
+  slides: deck.slides.map((s) => {
+    const { backgroundImage: _old, ...rest } = s
+    return {
+      ...rest,
+      background: theme.background,
+      elements: s.elements.map((e) =>
+        e.kind === "text" ? { ...e, style: { ...e.style, font: theme.font, color: e.role === "title" ? theme.title : theme.text } } : e
+      )
+    }
+  })
+})

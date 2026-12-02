@@ -1,37 +1,13 @@
 import type Konva from "konva"
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { Layer, Stage } from "react-konva"
-import type { Deck, Slide, SlideElement } from "../core/model.ts"
+import type { Deck, SlideElement } from "../core/model.ts"
+import { animationSteps } from "../core/steps.ts"
 import { SLIDE_HEIGHT, SLIDE_WIDTH } from "../core/model.ts"
 import type { ResolveAsset } from "./pictures.ts"
 import { SlideElements } from "./SlideElements.tsx"
 
-interface StepItem {
-  readonly el: SlideElement
-  /** Seconds after the click. */
-  readonly delay: number
-}
-
-/** Groups a slide's animations into clicks: «За клацанням» starts a new click, «Разом» and «Після» join the last one. */
-export const animationSteps = (slide: Slide): ReadonlyArray<ReadonlyArray<StepItem>> => {
-  const steps: StepItem[][] = []
-  let lastDelay = 0
-  let lastDuration = 0
-  for (const el of slide.elements) {
-    const a = el.animation
-    if (!a) continue
-    const current = steps[steps.length - 1]
-    if (a.start === "click" || !current) {
-      steps.push([{ el, delay: 0 }])
-      lastDelay = 0
-    } else {
-      lastDelay = a.start === "with" ? lastDelay : lastDelay + lastDuration
-      current.push({ el, delay: lastDelay })
-    }
-    lastDuration = a.duration
-  }
-  return steps
-}
+export { animationSteps }
 
 const useWindowFit = (): number => {
   const fit = () => Math.min(window.innerWidth, (window.innerHeight * SLIDE_WIDTH) / SLIDE_HEIGHT)
