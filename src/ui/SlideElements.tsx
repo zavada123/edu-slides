@@ -3,12 +3,12 @@
  * become markup. Used by the editor, the thumbnails and the show.
  */
 import type Konva from "konva"
-import { Ellipse, Group, Image as KImage, Line, Rect, Text } from "react-konva"
-import { type ImageElement, listText, type ShapeElement, type Slide, SLIDE_HEIGHT, SLIDE_WIDTH, type SlideElement, type TextElement, type TextStyle } from "../core/model.ts"
+import { useMemo } from "react"
+import { Ellipse, Group, Image as KImage, Line, Rect, Shape } from "react-konva"
+import { type ImageElement, type ShapeElement, type Slide, SLIDE_HEIGHT, SLIDE_WIDTH, type SlideElement, type TextElement } from "../core/model.ts"
 import { libraryPicture } from "../core/library.ts"
 import { type ResolveAsset, useAssetImage } from "./pictures.ts"
-
-const fontStyle = (s: TextStyle): string => [s.italic ? "italic" : "", s.bold ? "bold" : ""].join(" ").trim() || "normal"
+import { drawText, layoutBox, useFontsVersion } from "./textDraw.ts"
 
 const PLACEHOLDER: Readonly<Record<TextElement["role"], string>> = {
   title: "Клацніть двічі, щоб додати заголовок",
@@ -51,24 +51,16 @@ const polygon = (shape: ShapeElement["shape"], w: number, h: number): ReadonlyAr
   }
 }
 
-const TextBody = ({ el, text, editing, empty }: { readonly el: TextElement | ShapeElement; readonly text: string; readonly editing: boolean; readonly empty?: boolean }) => (
-  <Text
-    width={el.width}
-    height={el.height}
-    padding={8}
-    text={editing ? "" : empty ? text : listText(text, el.style.list)}
-    fontFamily={el.style.font}
-    fontSize={el.style.size}
-    fontStyle={fontStyle(el.style)}
-    textDecoration={el.style.underline ? "underline" : ""}
-    align={el.style.align}
-    verticalAlign={el.kind === "shape" || (el.kind === "text" && el.role === "title") ? "middle" : "top"}
-    fill={empty ? "#9ca3af" : el.style.color}
-    wrap="word"
-    ellipsis={false}
-    listening={false}
-  />
-)
+const TextBody = ({ el, text, editing, empty }: { readonly el: TextElement | ShapeElement; readonly text: string; readonly editing: boolean; readonly empty?: boolean }) => {
+  const middle = el.kind === "shape" || (el.kind === "text" && el.role === "title")
+  const fontsReady = useFontsVersion()
+  const layout = useMemo(
+    () => layoutBox(empty ? { text, style: { ...el.style, list: "none" } } : { text: el.text, style: el.style, ...(el.runs ? { runs: el.runs } : {}) }, el.width, el.height, middle),
+    [el.text, el.style, el.runs, el.width, el.height, middle, empty, text, fontsReady]
+  )
+  if (editing) return null
+  return <Shape sceneFunc={drawText(layout, empty ? "#9ca3af" : undefined)} listening={false} perfectDrawEnabled={false} />
+}
 
 const TextNode = ({ el, editor, editing }: { readonly el: TextElement; readonly editor: boolean; readonly editing: boolean }) => {
   const empty = el.text.trim() === ""

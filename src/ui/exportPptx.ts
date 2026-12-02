@@ -6,6 +6,7 @@
  */
 import type PptxGenJS from "pptxgenjs"
 import type { Deck, ShapeKind, Slide, SlideElement, TextStyle } from "../core/model.ts"
+import { type CharStyle, charStyle, type Formatted, runsOf } from "../core/richText.ts"
 import { SLIDE_HEIGHT, SLIDE_WIDTH } from "../core/model.ts"
 import { libraryPicture } from "../core/library.ts"
 import { timingXml, transitionXml, withMotion, type MotionItem } from "../core/pptxMotion.ts"
@@ -81,24 +82,47 @@ const pictureData = async (asset: string, resolve: ResolveAsset | undefined, wid
   }
 }
 
-const textRuns = (text: string, style: TextStyle): PptxGenJS.TextProps[] =>
-  text.split("\n").map((line) => ({
-    text: line,
-    options: {
-      breakLine: true,
-      ...(style.list === "none" || line.trim() === "" ? {} : { bullet: style.list === "number" ? { type: "number" } : true })
-    }
-  }))
+/**
+ * Letters of a run as pptxgenjs options, all of them: pptxgenjs fills a run's missing or `false` options from the
+ * box, so a run that is not bold in a bold box must not get `bold` from the box (the box options carry no letters).
+ */
+const runOptions = (s: CharStyle) => ({
+  fontFace: s.font,
+  fontSize: s.size,
+  color: hex(s.color),
+  bold: s.bold,
+  italic: s.italic,
+  ...(s.underline ? { underline: { style: "sng" as const } } : {}),
+  ...(s.strike ? { strike: "sngStrike" as const } : {}),
+  ...(s.script === "super" ? { superscript: true } : s.script === "sub" ? { subscript: true } : {})
+})
 
+/** The text of a box as runs of pptxgenjs: each paragraph ends with a line break, each part keeps its formatting. */
+const textRuns = (f: Formatted): PptxGenJS.TextProps[] => {
+  const paragraphs: Array<Array<{ text: string; style: CharStyle }>> = [[]]
+  for (const r of runsOf(f))
+    r.text.split("\n").forEach((part, i) => {
+      if (i > 0) paragraphs.push([])
+      if (part !== "") paragraphs[paragraphs.length - 1]?.push({ text: part, style: charStyle(f.style, r.style) })
+    })
+  const bullet = f.style.list === "none" ? {} : { bullet: f.style.list === "number" ? { type: "number" as const } : true }
+  return paragraphs.flatMap((para): PptxGenJS.TextProps[] => {
+    const listed = para.some((p) => p.text.trim() !== "") ? bullet : {}
+    if (para.length === 0) return [{ text: "", options: { breakLine: true } }]
+    return para.map((p, i) => ({ text: p.text, options: { ...runOptions(p.style), ...listed, ...(i === para.length - 1 ? { breakLine: true } : {}) } }))
+  })
+}
+
+/** Options of the box: the paragraph and the size of an empty line; the letters come with each run. */
 const textOptions = (style: TextStyle) => ({
   fontFace: style.font,
   fontSize: style.size,
   color: hex(style.color),
-  bold: style.bold,
-  italic: style.italic,
-  ...(style.underline ? { underline: { style: "sng" as const } } : {}),
+  ...(style.lineSpacing === 1 ? {} : { lineSpacingMultiple: style.lineSpacing }),
   align: style.align
 })
+
+const formattedOf = (el: Extract<SlideElement, { kind: "text" | "shape" }>): Formatted => ({ text: el.text, style: el.style, ...(el.runs ? { runs: el.runs } : {}) })
 
 const box = (el: SlideElement) => ({
   x: inch(el.x),
@@ -123,7 +147,7 @@ const addElement = async (out: PptxGenJS.Slide, el: SlideElement, resolve: Resol
   switch (el.kind) {
     case "text": {
       if (el.text.trim() === "") return "empty"
-      out.addText(textRuns(el.text, el.style), {
+      out.addText(textRuns(formattedOf(el)), {
         ...box(el),
         ...textOptions(el.style),
         ...link(el, slideNumbers),
@@ -139,7 +163,7 @@ const addElement = async (out: PptxGenJS.Slide, el: SlideElement, resolve: Resol
         out.addShape("line", { x: inch(el.x), y: inch(el.y + el.height / 2), w: inch(el.width), h: 0, line: { color: hex(el.stroke), width: 3 }, objectName: el.name, ...(el.rotation === 0 ? {} : { rotate: el.rotation }) })
         return "added"
       }
-      out.addText(el.text === "" ? "" : textRuns(el.text, el.style), {
+      out.addText(el.text === "" ? "" : textRuns(formattedOf(el)), {
         ...box(el),
         ...textOptions(el.style),
         ...link(el, slideNumbers),

@@ -2,6 +2,7 @@ import type Konva from "konva"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { checkGoals, type GoalResult, allMet } from "../core/goals.ts"
 import type { Deck, SlideElement } from "../core/model.ts"
+import { type CharStyle, type Format, formatAll, rangeStyle, type RunPatch } from "../core/richText.ts"
 import { EFFECT_NAMES, LIMITS } from "../core/model.ts"
 import * as ops from "../core/ops.ts"
 import { buildDeck } from "../core/start.ts"
@@ -11,6 +12,7 @@ import { buildPptx } from "./exportPptx.ts"
 import { useFullScreen } from "./fullscreen.ts"
 import type { ResolveAsset } from "./pictures.ts"
 import { Ribbon, type RibbonActions, type Tab, type UploadTarget } from "./Ribbon.tsx"
+import type { EditorHandle } from "./RichTextEditor.tsx"
 import { SlideCanvas } from "./SlideCanvas.tsx"
 import { SlideShow } from "./SlideShow.tsx"
 import { TaskPanel } from "./TaskPanel.tsx"
@@ -53,6 +55,9 @@ const FONT_SIZES = [8, 10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 40, 44, 48, 54, 6
 const PNG_WIDTH = 1920
 const NOTICE_MS = 5000
 
+/** «Очистити форматування»: the letters take the box style again. */
+const CLEAR_FORMAT: RunPatch = { font: null, size: null, color: null, bold: null, italic: null, underline: null, strike: null, script: null }
+
 const isTyping = (t: EventTarget | null): boolean =>
   t instanceof HTMLElement && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)
 
@@ -74,6 +79,8 @@ export const EduSlides = ({ scenario, initialDeck, onChange, onCheck, selfCheck 
   const [notesOpen, setNotesOpen] = useState(false)
   const [notice, setNotice] = useState("")
   const [clipboard, setClipboard] = useState<SlideElement | null>(null)
+  const editorRef = useRef<EditorHandle | null>(null)
+  const [editFormat, setEditFormat] = useState<CharStyle | null>(null)
   const { full, toggle: toggleFull } = useFullScreen()
   const root = useRef<HTMLDivElement>(null)
   const pictureInput = useRef<HTMLInputElement>(null)
@@ -126,6 +133,11 @@ export const EduSlides = ({ scenario, initialDeck, onChange, onCheck, selfCheck 
   }, [])
 
   const sid = slide?.id ?? ""
+  /** Character formatting: the selected letters while typing, the whole text of a selected box otherwise. */
+  const formatText = (f: Format) => {
+    if (editingId && editorRef.current) editorRef.current.format(f)
+    else if (selected && (selected.kind === "text" || selected.kind === "shape")) commit((d) => ops.setFormatted(d, sid, selected.id, formatAll(selected, f)))
+  }
   const patchSelected = useCallback(
     (patch: Partial<SlideElement>) => {
       if (selectedId) commit((d) => ops.updateElement(d, sid, selectedId, patch))
@@ -222,11 +234,12 @@ export const EduSlides = ({ scenario, initialDeck, onChange, onCheck, selfCheck 
     },
     setLayout: (layout) => commit((d) => ops.changeLayout(d, sid, layout)),
     setStyle: (patch) => {
-      if (selected && (selected.kind === "text" || selected.kind === "shape")) patchSelected({ style: { ...selected.style, ...patch } })
+      if (editingId && editorRef.current) editorRef.current.paragraph(patch)
+      else if (selected && (selected.kind === "text" || selected.kind === "shape")) patchSelected({ style: { ...selected.style, ...patch } })
     },
-    growFont: (step) => {
-      if (selected && (selected.kind === "text" || selected.kind === "shape")) patchSelected({ style: { ...selected.style, size: nextSize(selected.style.size, step) } })
-    },
+    format: formatText,
+    clearFormat: () => formatText(CLEAR_FORMAT),
+    growFont: (step) => formatText((s) => ({ size: nextSize(s.size, step) })),
     setFill: (fill) => {
       if (!selectedId || !selected) return
       if (fill === null) commit((d) => ops.clearElementField(d, sid, selectedId, "fill"))
@@ -297,7 +310,7 @@ export const EduSlides = ({ scenario, initialDeck, onChange, onCheck, selfCheck 
           const url = URL.createObjectURL(file)
           download(url, deckFileName(deck, ".pptx"))
           window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
-          setNotice(missing > 0 ? `Файл готовий, але ${missing} фото не вдалося додати.` : "Файл PowerPoint готовий. Переходи й анімація в ньому не зберігаються.")
+          setNotice(missing > 0 ? `Файл готовий, але ${missing} фото не вдалося додати.` : "Файл PowerPoint готовий.")
         })
         .catch(() => setNotice("Не вдалося створити файл PowerPoint."))
     }
@@ -320,8 +333,8 @@ export const EduSlides = ({ scenario, initialDeck, onChange, onCheck, selfCheck 
         e.preventDefault()
         f()
       }
-      const style = (f: (s: Extract<SlideElement, { kind: "text" | "shape" }>["style"]) => Parameters<RibbonActions["setStyle"]>[0]) => () => {
-        if (el && el.kind !== "image") a.setStyle(f(el.style))
+      const style = (f: (s: CharStyle) => RunPatch) => () => {
+        if (el && el.kind !== "image") a.format(f(rangeStyle(el, 0, el.text.length)))
       }
       if (e.key === "F5") run(e.shiftKey ? a.showFromCurrent : a.showFromStart)
       else if (ctrl && (key === "z" || key === "я")) run(e.shiftKey ? a.redo : a.undo)
@@ -395,6 +408,9 @@ export const EduSlides = ({ scenario, initialDeck, onChange, onCheck, selfCheck 
   }
 
   if (!slide) return null
+  const textual = selected && (selected.kind === "text" || selected.kind === "shape") ? selected : undefined
+  const shownFormat = editingId && editFormat ? editFormat : textual ? rangeStyle(textual, 0, textual.text.length) : undefined
+
   return (
     <div className={`esl-root ${full ? "is-full" : ""} ${free ? "is-free" : ""}`} ref={root} lang="uk">
       {!free && (
@@ -410,7 +426,7 @@ export const EduSlides = ({ scenario, initialDeck, onChange, onCheck, selfCheck 
         />
       )}
       <div className="esl-app">
-        <Ribbon tab={tab} onTab={setTab} deck={deck} slide={slide} selected={selected} actions={actions} files={free} full={full} onToggleFull={toggleFull} />
+        <Ribbon tab={tab} onTab={setTab} deck={deck} slide={slide} selected={selected} format={shownFormat} actions={actions} files={free} full={full} onToggleFull={toggleFull} />
         <div className="esl-main">
           <Thumbs slides={deck.slides} current={slide.id} resolveAsset={resolveAsset} onPick={pickSlide} onMove={(from, to) => commit((d) => ops.moveSlide(d, from, to))} />
           <div className="esl-center">
@@ -422,6 +438,9 @@ export const EduSlides = ({ scenario, initialDeck, onChange, onCheck, selfCheck 
               onSelect={select}
               onEdit={setEditingId}
               onChange={(id, patch) => commit((d) => ops.updateElement(d, sid, id, patch))}
+              onFormatted={(id, f) => commit((d) => ops.setFormatted(d, sid, id, f))}
+              editorRef={editorRef}
+              onFormatState={setEditFormat}
               onDropFile={(file) => void addPictureFile(file, "element")}
               stageRef={stage}
               transformerRef={transformer}

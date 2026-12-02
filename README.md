@@ -15,7 +15,7 @@ Students learn presentations by adding slides, typing into placeholders, inserti
 
 ## Safety
 
-The deck is plain data: text, numbers, colours and ids. There is no HTML anywhere, and text is drawn on canvas or typed in a plain `<textarea>`, so nothing a student types can become markup. `parseDeck` reads untrusted JSON field by field, drops unknown fields and refuses:
+The deck is plain data: text, numbers, colours and ids. There is no HTML anywhere: text is drawn on canvas, and the text box editor (`contenteditable`) is filled with `textContent` only and takes plain text from a paste, so nothing a student types can become markup. Words with their own formatting (bold, colour, size, font, strikethrough, x², H₂O) are `runs` of plain text with a style; a change that covers the whole text moves to the box style, so the checks read the box as before. `parseDeck` reads untrusted JSON field by field, drops unknown fields and refuses:
 
 - links other than to a slide of the same deck or to an `https:` page (no `javascript:`, `data:`, user/password in the URL);
 - pictures other than library ids (`library:cat`) or ids of uploaded files (`upload:<id>`): never a URL, never `data:`;

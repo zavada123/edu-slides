@@ -15,7 +15,10 @@ import {
   LAYOUTS,
   LIMITS,
   type Link,
+  LINE_SPACINGS,
   LISTS,
+  type RunStyle,
+  SCRIPTS,
   SHAPES,
   type Slide,
   type SlideElement,
@@ -24,6 +27,7 @@ import {
   type Transition,
   TRANSITIONS
 } from "./model.ts"
+import { checkedRuns, type Formatted, settle } from "./richText.ts"
 
 type Obj = Readonly<Record<string, unknown>>
 
@@ -61,9 +65,35 @@ const style = (v: unknown): TextStyle => {
     bold: bool(o.bold ?? false),
     italic: bool(o.italic ?? false),
     underline: bool(o.underline ?? false),
+    strike: bool(o.strike ?? false),
     align: oneOf<Align>(o.align ?? "left", ["left", "center", "right"]),
-    list: oneOf(o.list ?? "none", LISTS)
+    list: oneOf(o.list ?? "none", LISTS),
+    lineSpacing: LINE_SPACINGS.find((l) => l === (o.lineSpacing ?? 1)) ?? fail()
   }
+}
+
+const runStyle = (v: unknown): RunStyle => {
+  const o = obj(v)
+  return {
+    ...(o.font === undefined ? {} : { font: oneOf(o.font, FONTS) }),
+    ...(o.size === undefined ? {} : { size: num(o.size, 8, 96) }),
+    ...(o.color === undefined ? {} : { color: color(o.color) }),
+    ...(o.bold === undefined ? {} : { bold: bool(o.bold) }),
+    ...(o.italic === undefined ? {} : { italic: bool(o.italic) }),
+    ...(o.underline === undefined ? {} : { underline: bool(o.underline) }),
+    ...(o.strike === undefined ? {} : { strike: bool(o.strike) }),
+    ...(o.script === undefined ? {} : { script: oneOf(o.script, SCRIPTS) })
+  }
+}
+
+/** The text, the style and the runs of a box. Runs that do not add up to the text are dropped: the text stays. */
+const formatted = (o: Obj): Formatted => {
+  const t = text(o.text ?? "", LIMITS.textLength)
+  const s = style(o.style ?? {})
+  if (o.runs === undefined) return { text: t, style: s }
+  if (!Array.isArray(o.runs) || o.runs.length > LIMITS.runsPerText) return fail()
+  const runs = checkedRuns(t, o.runs.map((r) => ({ text: text(obj(r).text, LIMITS.textLength), style: runStyle(obj(r).style ?? {}) })), LIMITS.runsPerText)
+  return runs ? settle(t, s, runs) : { text: t, style: s }
 }
 
 const animation = (v: unknown): Animation => {
@@ -125,8 +155,7 @@ const element = (v: unknown, slideIds: ReadonlySet<string>): SlideElement => {
         ...extra,
         kind: "text",
         role: oneOf<TextRole>(o.role ?? "caption", ["title", "body", "caption"]),
-        text: text(o.text, LIMITS.textLength),
-        style: style(o.style ?? {}),
+        ...(typeof o.text === "string" ? formatted(o) : fail()),
         ...(o.fill === undefined ? {} : { fill: color(o.fill) })
       }
     case "shape":
@@ -137,8 +166,7 @@ const element = (v: unknown, slideIds: ReadonlySet<string>): SlideElement => {
         shape: oneOf(o.shape, SHAPES),
         fill: color(o.fill),
         stroke: color(o.stroke),
-        text: text(o.text ?? "", LIMITS.textLength),
-        style: style(o.style ?? {})
+        ...formatted(o)
       }
     case "image": {
       const asset = typeof o.asset === "string" && isAssetId(o.asset) ? o.asset : fail()
