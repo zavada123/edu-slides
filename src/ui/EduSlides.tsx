@@ -1,3 +1,4 @@
+import { NotebookPen } from "lucide-react"
 import type Konva from "konva"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { checkGoals, type GoalResult, allMet } from "../core/goals.ts"
@@ -452,11 +453,11 @@ export const EduSlides = ({ scenario, initialDeck, onChange, onCheck, selfCheck 
           <span className="esl-status-text">
             Слайд {slideIndex + 1} з {deck.slides.length}
             {slide.hidden && " · прихований"}
-            {selected && <span> · {selected.name}{selected.animation ? ` · анімація «${EFFECT_NAMES[selected.animation.effect]}»` : ""}{selected.link ? " · 🔗" : ""}</span>}
+            {selected && <span> · {selected.name}{selected.animation ? ` · анімація «${EFFECT_NAMES[selected.animation.effect]}»` : ""}{selected.link ? " · посилання" : ""}</span>}
           </span>
           <span className="esl-notice" role="status">{notice}</span>
           <button type="button" className="esl-status-btn" aria-pressed={notesOpen} data-command="view.notes" onClick={() => setNotesOpen((o) => !o)}>
-            📝 Нотатки
+            <NotebookPen aria-hidden="true" /> Нотатки
           </button>
         </div>
       </div>

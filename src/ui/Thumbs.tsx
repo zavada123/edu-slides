@@ -1,3 +1,4 @@
+import { ChevronDown, ChevronUp } from "lucide-react"
 import { memo, useState } from "react"
 import { Layer, Stage } from "react-konva"
 import type { Slide } from "../core/model.ts"
@@ -81,11 +82,11 @@ export const Thumbs = ({ slides, current, resolveAsset, onPick, onMove }: Props)
       ))}
       {currentIndex >= 0 && slides.length > 1 && (
         <div className="esl-thumb-move" aria-label="Перемістити поточний слайд">
-          <button type="button" data-command="slide.moveUp" disabled={currentIndex === 0} onClick={() => onMove(currentIndex, currentIndex - 1)} title="Перемістити слайд вище">
-            ▲
+          <button type="button" data-command="slide.moveUp" disabled={currentIndex === 0} onClick={() => onMove(currentIndex, currentIndex - 1)} title="Перемістити слайд вище" aria-label="Перемістити слайд вище">
+            <ChevronUp aria-hidden="true" />
           </button>
-          <button type="button" data-command="slide.moveDown" disabled={currentIndex === slides.length - 1} onClick={() => onMove(currentIndex, currentIndex + 1)} title="Перемістити слайд нижче">
-            ▼
+          <button type="button" data-command="slide.moveDown" disabled={currentIndex === slides.length - 1} onClick={() => onMove(currentIndex, currentIndex + 1)} title="Перемістити слайд нижче" aria-label="Перемістити слайд нижче">
+            <ChevronDown aria-hidden="true" />
           </button>
         </div>
       )}

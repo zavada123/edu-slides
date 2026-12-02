@@ -36,8 +36,9 @@
     "./style.css": "./lib/style.css"
   },
   "dependencies": {
-    "konva": "10.9.1",
     "jszip": "3.10.2",
+    "konva": "10.9.1",
+    "lucide-react": "1.72.0",
     "pptxgenjs": "4.0.1",
     "react-konva": "19.3.2"
   },
