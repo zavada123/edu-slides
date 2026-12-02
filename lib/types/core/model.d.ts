@@ -22,8 +22,35 @@ export interface TextStyle {
     readonly bold: boolean;
     readonly italic: boolean;
     readonly underline: boolean;
+    readonly strike: boolean;
     readonly align: Align;
     readonly list: ListKind;
+    /** Lines of a paragraph, as «Міжрядковий інтервал»: 1, 1.15, 1.5 or 2. */
+    readonly lineSpacing: LineSpacing;
+}
+export declare const LINE_SPACINGS: readonly [1, 1.15, 1.5, 2];
+export type LineSpacing = (typeof LINE_SPACINGS)[number];
+/** Raised or lowered letters: x², H₂O. */
+export declare const SCRIPTS: readonly ["super", "sub"];
+export type Script = (typeof SCRIPTS)[number];
+/** The character formatting of a box: what a part of its text may change. */
+export declare const RUN_KEYS: readonly ["font", "size", "color", "bold", "italic", "underline", "strike", "script"];
+export type RunKey = (typeof RUN_KEYS)[number];
+/** Formatting of a part of the text, as in PowerPoint: what a part leaves out comes from the box style. */
+export interface RunStyle {
+    readonly font?: Font;
+    readonly size?: number;
+    readonly color?: Color;
+    readonly bold?: boolean;
+    readonly italic?: boolean;
+    readonly underline?: boolean;
+    readonly strike?: boolean;
+    readonly script?: Script;
+}
+/** A part of the text with its own formatting. The texts of the runs of a box, joined, are the text of the box. */
+export interface TextRun {
+    readonly text: string;
+    readonly style: RunStyle;
 }
 export declare const DEFAULT_TEXT_STYLE: TextStyle;
 /** What a text box is for: a layout puts a title or body placeholder; a caption is a box the student adds. */
@@ -76,6 +103,8 @@ export interface TextElement extends ElementBase {
     readonly role: TextRole;
     readonly text: string;
     readonly style: TextStyle;
+    /** Words with their own formatting; absent when the whole text has the box style. */
+    readonly runs?: ReadonlyArray<TextRun>;
     /** Background of the box; none when absent. */
     readonly fill?: Color;
 }
@@ -86,6 +115,7 @@ export interface ShapeElement extends ElementBase {
     readonly stroke: Color;
     readonly text: string;
     readonly style: TextStyle;
+    readonly runs?: ReadonlyArray<TextRun>;
 }
 export interface ImageElement extends ElementBase {
     readonly kind: "image";
@@ -114,6 +144,7 @@ export declare const LIMITS: {
     readonly slides: 40;
     readonly elementsPerSlide: 60;
     readonly textLength: 2000;
+    readonly runsPerText: 400;
     readonly notesLength: 4000;
     readonly nameLength: 60;
     readonly idLength: 40;

@@ -1,3 +1,4 @@
+import type { Formatted } from "./richText.ts";
 import { type Deck, type ImageElement, type Layout, type ShapeElement, type ShapeKind, type Slide, type SlideElement, type TextElement, type Theme, type Transition } from "./model.ts";
 /** A short id, unique within a page. */
 export declare const newId: (prefix: string) => string;
@@ -24,6 +25,8 @@ export declare const setBackgroundAll: (deck: Deck, background: string) => Deck;
 export declare const setTransitionAll: (deck: Deck, transition: Transition) => Deck;
 export declare const addElement: (deck: Deck, slideId: string, element: SlideElement) => Deck;
 export declare const updateElement: (deck: Deck, slideId: string, elementId: string, patch: Partial<SlideElement>) => Deck;
+/** Puts new text, style and runs in a text box or a shape; the runs go away when `f` has none. */
+export declare const setFormatted: (deck: Deck, slideId: string, elementId: string, f: Formatted) => Deck;
 /** Drops a field the patch type cannot unset (animation, link, fill). */
 export declare const clearElementField: (deck: Deck, slideId: string, elementId: string, field: "animation" | "link" | "fill") => Deck;
 export declare const deleteElement: (deck: Deck, slideId: string, elementId: string) => Deck;

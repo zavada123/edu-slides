@@ -1,5 +1,6 @@
 /** Editing operations. Each one returns a new deck and never changes the one it got. */
 import { libraryPicture } from "./library.ts"
+import type { Formatted } from "./richText.ts"
 import {
   type Deck,
   DEFAULT_TEXT_STYLE,
@@ -172,6 +173,17 @@ export const updateElement = (deck: Deck, slideId: string, elementId: string, pa
   replaceSlide(deck, slideId, (s) => ({
     ...s,
     elements: s.elements.map((e) => (e.id === elementId ? ({ ...e, ...patch, id: e.id, kind: e.kind } as SlideElement) : e))
+  }))
+
+/** Puts new text, style and runs in a text box or a shape; the runs go away when `f` has none. */
+export const setFormatted = (deck: Deck, slideId: string, elementId: string, f: Formatted): Deck =>
+  replaceSlide(deck, slideId, (s) => ({
+    ...s,
+    elements: s.elements.map((e) => {
+      if (e.id !== elementId || e.kind === "image") return e
+      const { runs: _old, ...rest } = e
+      return { ...rest, text: f.text, style: f.style, ...(f.runs ? { runs: f.runs } : {}) }
+    })
   }))
 
 /** Drops a field the patch type cannot unset (animation, link, fill). */

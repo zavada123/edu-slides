@@ -13,6 +13,7 @@ import {
   type Layout,
   LAYOUT_NAMES,
   LAYOUTS,
+  LINE_SPACINGS,
   type ListKind,
   SHAPE_NAMES,
   type ShapeKind,
@@ -27,6 +28,7 @@ import {
   TRANSITIONS
 } from "../core/model.ts"
 import { type SlideAlign, slideTitle } from "../core/ops.ts"
+import type { CharStyle, Format } from "../core/richText.ts"
 import { safeUrl } from "../core/parse.ts"
 import { pictureUrl } from "./pictures.ts"
 import { Btn, Group, LayoutIcon, Menu, Row, Swatches } from "./RibbonParts.tsx"
@@ -57,7 +59,11 @@ export interface RibbonActions {
   readonly duplicateSlide: () => void
   readonly deleteSlide: () => void
   readonly setLayout: (layout: Layout) => void
-  readonly setStyle: (patch: Partial<TextStyle>) => void
+  /** Paragraph formatting of the box: alignment, list, line spacing. */
+  readonly setStyle: (patch: Partial<Pick<TextStyle, "align" | "list" | "lineSpacing">>) => void
+  /** Character formatting: the selected letters while typing, the whole text of a selected box otherwise. */
+  readonly format: (f: Format) => void
+  readonly clearFormat: () => void
   readonly growFont: (step: 1 | -1) => void
   readonly setFill: (color: string | null) => void
   readonly setStroke: (color: string) => void
@@ -99,6 +105,8 @@ interface Props {
   readonly deck: Deck
   readonly slide: Slide
   readonly selected: SlideElement | undefined
+  /** The character formatting to show: of the selected letters while typing, of the whole box otherwise. */
+  readonly format: CharStyle | undefined
   readonly actions: RibbonActions
   /** Shows the «Файл» tab: a new deck, open and save a file. */
   readonly files: boolean
@@ -197,12 +205,11 @@ const LinkPanel = ({ deck, selected, onLink, close }: {
   )
 }
 
-export const Ribbon = ({ tab, onTab, deck, slide, selected, actions: a, files, full, onToggleFull }: Props) => {
+export const Ribbon = ({ tab, onTab, deck, slide, selected, format: style, actions: a, files, full, onToggleFull }: Props) => {
   const textual = selected && (selected.kind === "text" || selected.kind === "shape") ? selected : undefined
-  const style = textual?.style
   const list = (kind: ListKind) => a.setStyle({ list: style?.list === kind ? "none" : kind })
   return (
-    <div className="esl-ribbon">
+    <div className="esl-ribbon" data-keep-editor>
       <div className="esl-tabs">
         <div className="esl-quick">
           <Btn command="edit.undo" label="Скасувати (Ctrl+Z)" icon="↶" onClick={a.undo} disabled={!a.canUndo} />
@@ -279,21 +286,25 @@ export const Ribbon = ({ tab, onTab, deck, slide, selected, actions: a, files, f
             </Group>
             <Group title="Шрифт" rows>
               <Row>
-              <select className="esl-select" aria-label="Шрифт" data-command="format.font" disabled={!style} value={style?.font ?? "Arial"} onChange={(e) => a.setStyle({ font: FONTS.find((f) => f === e.target.value) ?? "Arial" })}>
+              <select className="esl-select" aria-label="Шрифт" data-command="format.font" disabled={!style} value={style?.font ?? "Arial"} onChange={(e) => a.format({ font: FONTS.find((f) => f === e.target.value) ?? "Arial" })}>
                 {FONTS.map((f) => <option key={f} value={f}>{f}</option>)}
               </select>
-              <select className="esl-select is-narrow" aria-label="Розмір шрифту" data-command="format.size" disabled={!style} value={style?.size ?? 28} onChange={(e) => a.setStyle({ size: Number(e.target.value) })}>
+              <select className="esl-select is-narrow" aria-label="Розмір шрифту" data-command="format.size" disabled={!style} value={style?.size ?? 28} onChange={(e) => a.format({ size: Number(e.target.value) })}>
                 {[...new Set([...SIZES, style?.size ?? 28])].sort((x, y) => x - y).map((s) => <option key={s} value={s}>{s}</option>)}
               </select>
               <Btn command="format.grow" label="Збільшити шрифт (Ctrl+])" icon={<span>A<sup>+</sup></span>} disabled={!style} onClick={() => a.growFont(1)} />
               <Btn command="format.shrink" label="Зменшити шрифт (Ctrl+[)" icon={<span>A<sup>−</sup></span>} disabled={!style} onClick={() => a.growFont(-1)} />
+              <Btn command="format.clear" label="Очистити форматування" icon={<span>A<sub>✕</sub></span>} disabled={!style} onClick={a.clearFormat} />
               </Row>
               <Row>
-              <Btn command="format.bold" label="Жирний (Ctrl+B)" icon={<b>Ж</b>} disabled={!style} pressed={style?.bold ?? false} onClick={() => a.setStyle({ bold: !style?.bold })} />
-              <Btn command="format.italic" label="Курсив (Ctrl+I)" icon={<i>К</i>} disabled={!style} pressed={style?.italic ?? false} onClick={() => a.setStyle({ italic: !style?.italic })} />
-              <Btn command="format.underline" label="Підкреслений (Ctrl+U)" icon={<u>П</u>} disabled={!style} pressed={style?.underline ?? false} onClick={() => a.setStyle({ underline: !style?.underline })} />
+              <Btn command="format.bold" label="Жирний (Ctrl+B)" icon={<b>Ж</b>} disabled={!style} pressed={style?.bold ?? false} onClick={() => a.format({ bold: !style?.bold })} />
+              <Btn command="format.italic" label="Курсив (Ctrl+I)" icon={<i>К</i>} disabled={!style} pressed={style?.italic ?? false} onClick={() => a.format({ italic: !style?.italic })} />
+              <Btn command="format.underline" label="Підкреслений (Ctrl+U)" icon={<u>П</u>} disabled={!style} pressed={style?.underline ?? false} onClick={() => a.format({ underline: !style?.underline })} />
+              <Btn command="format.strike" label="Закреслений" icon={<s>abc</s>} disabled={!style} pressed={style?.strike ?? false} onClick={() => a.format({ strike: !style?.strike })} />
+              <Btn command="format.superscript" label="Надрядковий знак (Ctrl+Shift+=)" icon={<span>x<sup>2</sup></span>} disabled={!style} pressed={style?.script === "super"} onClick={() => a.format({ script: style?.script === "super" ? null : "super" })} />
+              <Btn command="format.subscript" label="Підрядковий знак (Ctrl+=)" icon={<span>x<sub>2</sub></span>} disabled={!style} pressed={style?.script === "sub"} onClick={() => a.format({ script: style?.script === "sub" ? null : "sub" })} />
               <Menu command="format.color" label="Колір тексту" icon={<span className="esl-color-a" style={{ borderColor: style?.color ?? "#1f2937" }}>А</span>} disabled={!style}>
-                {(close) => <Swatches command="format.color" current={style?.color} onPick={(c) => { a.setStyle({ color: c }); close() }} />}
+                {(close) => <Swatches command="format.color" current={style?.color} onPick={(c) => { a.format({ color: c }); close() }} />}
               </Menu>
               </Row>
             </Group>
@@ -301,6 +312,15 @@ export const Ribbon = ({ tab, onTab, deck, slide, selected, actions: a, files, f
               <Row>
               <Btn command="format.list:bullet" label="Маркери" icon="•≡" disabled={!style} pressed={style?.list === "bullet"} onClick={() => list("bullet")} />
               <Btn command="format.list:number" label="Нумерація" icon="1≡" disabled={!style} pressed={style?.list === "number"} onClick={() => list("number")} />
+              <Menu command="format.lineSpacing" label="Міжрядковий інтервал" icon="↕≡" disabled={!style}>
+                {(close) =>
+                  LINE_SPACINGS.map((l) => (
+                    <button type="button" key={l} role="menuitemradio" aria-checked={style?.lineSpacing === l} className="esl-menu-item" data-command={`format.lineSpacing:${l}`} onClick={() => { a.setStyle({ lineSpacing: l }); close() }}>
+                      {l.toFixed(l === 1.15 ? 2 : 1).replace(".", ",")}
+                    </button>
+                  ))
+                }
+              </Menu>
               </Row>
               <Row>
               {(["left", "center", "right"] as const satisfies ReadonlyArray<Align>).map((al) => (

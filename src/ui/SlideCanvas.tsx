@@ -1,10 +1,15 @@
 import type Konva from "konva"
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
-import { useSaveOnLeave } from "./saveOnLeave.ts"
 import { Layer, Stage, Transformer } from "react-konva"
 import { type Slide, SLIDE_HEIGHT, SLIDE_WIDTH, type SlideElement } from "../core/model.ts"
 import type { ResolveAsset } from "./pictures.ts"
+import type { CharStyle, Formatted } from "../core/richText.ts"
+import { type EditorHandle, RichTextEditor } from "./RichTextEditor.tsx"
 import { SlideElements } from "./SlideElements.tsx"
+
+/** Whether typing changed a box: its text, its style or its runs. */
+const changed = (el: Extract<SlideElement, { kind: "text" | "shape" }>, f: Formatted): boolean =>
+  el.text !== f.text || JSON.stringify(el.style) !== JSON.stringify(f.style) || JSON.stringify(el.runs ?? null) !== JSON.stringify(f.runs ?? null)
 
 interface Props {
   readonly slide: Slide
@@ -14,6 +19,11 @@ interface Props {
   readonly onSelect: (id: string | null) => void
   readonly onEdit: (id: string | null) => void
   readonly onChange: (id: string, patch: Partial<SlideElement>) => void
+  /** The text, style and runs of a box after typing. */
+  readonly onFormatted: (id: string, f: Formatted) => void
+  /** The box being typed in, for the format buttons of the ribbon. */
+  readonly editorRef: React.RefObject<EditorHandle | null>
+  readonly onFormatState: (s: CharStyle) => void
   /** A picture file dropped on the slide from the device. */
   readonly onDropFile: (file: File) => void
   /** The Konva stage, to save the slide as a picture. */
@@ -42,7 +52,7 @@ const useFit = (box: React.RefObject<HTMLDivElement | null>): number => {
 }
 
 /** The slide being edited: drag, resize and rotate objects, double-click to type. */
-export const SlideCanvas = ({ slide, selectedId, editingId, resolveAsset, onSelect, onEdit, onChange, onDropFile, stageRef, transformerRef: transformer }: Props) => {
+export const SlideCanvas = ({ slide, selectedId, editingId, resolveAsset, onSelect, onEdit, onChange, onFormatted, editorRef, onFormatState, onDropFile, stageRef, transformerRef: transformer }: Props) => {
   const box = useRef<HTMLDivElement>(null)
   const width = useFit(box)
   const scale = width / SLIDE_WIDTH
@@ -135,12 +145,15 @@ export const SlideCanvas = ({ slide, selectedId, editingId, resolveAsset, onSele
           </Layer>
         </Stage>
         {editing && (editing.kind === "text" || editing.kind === "shape") && (
-          <TextEditor
+          <RichTextEditor
             key={editing.id}
+            ref={editorRef}
             el={editing}
             scale={scale}
-            onCommit={(text) => text !== editing.text && onChange(editing.id, { text })}
+            onCommit={(f) => changed(editing, f) && onFormatted(editing.id, f)}
             onClose={() => onEdit(null)}
+            onFormatState={onFormatState}
+            middle={editing.kind === "shape" || editing.role === "title"}
           />
         )}
       </div>
@@ -148,62 +161,3 @@ export const SlideCanvas = ({ slide, selectedId, editingId, resolveAsset, onSele
   )
 }
 
-/**
- * Typing happens in a plain `<textarea>` over the slide: real browser text input (Cyrillic, IME, the phone keyboard),
- * and its value is only ever plain text.
- */
-const TextEditor = ({ el, scale, onCommit, onClose }: {
-  readonly el: Extract<SlideElement, { kind: "text" | "shape" }>
-  readonly scale: number
-  readonly onCommit: (text: string) => void
-  readonly onClose: () => void
-}) => {
-  const [value, setValue] = useState(el.text)
-  const ref = useRef<HTMLTextAreaElement>(null)
-  // The editor can disappear without a blur (a click on the slide closes it first): the text is kept then too.
-  const latest = useRef({ value, onCommit })
-  latest.current = { value, onCommit }
-  useEffect(() => {
-    const t = ref.current
-    if (t) {
-      t.focus()
-      t.setSelectionRange(t.value.length, t.value.length)
-    }
-    return () => latest.current.onCommit(latest.current.value)
-  }, [])
-  useSaveOnLeave(() => latest.current.onCommit(latest.current.value))
-  const onDone = () => onClose()
-  return (
-    <textarea
-      ref={ref}
-      className="esl-text-editor"
-      aria-label="Текст напису"
-      value={value}
-      maxLength={2000}
-      onChange={(e) => setValue(e.target.value)}
-      onBlur={onDone}
-      onKeyDown={(e) => {
-        if (e.key === "Escape") {
-          e.preventDefault()
-          e.stopPropagation()
-          onDone()
-        }
-      }}
-      style={{
-        left: el.x * scale,
-        top: el.y * scale,
-        width: el.width * scale,
-        height: el.height * scale,
-        transform: `rotate(${el.rotation}deg)`,
-        fontFamily: el.style.font,
-        fontSize: el.style.size * scale,
-        fontWeight: el.style.bold ? 700 : 400,
-        fontStyle: el.style.italic ? "italic" : "normal",
-        textDecoration: el.style.underline ? "underline" : "none",
-        textAlign: el.style.align,
-        color: el.style.color,
-        padding: 8 * scale
-      }}
-    />
-  )
-}

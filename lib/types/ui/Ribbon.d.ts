@@ -1,5 +1,6 @@
 import { type AnimationStart, type Deck, type Effect, type EffectGroup, type Layout, type ShapeKind, type Slide, type SlideElement, type TextStyle, type Theme, type TransitionEffect } from "../core/model.ts";
 import { type SlideAlign } from "../core/ops.ts";
+import type { CharStyle, Format } from "../core/richText.ts";
 export type Tab = "file" | "home" | "insert" | "design" | "transitions" | "animations" | "show";
 /** Where a picture from the device goes: on the slide as an object, or under everything as the background. */
 export type UploadTarget = "element" | "background";
@@ -12,7 +13,11 @@ export interface RibbonActions {
     readonly duplicateSlide: () => void;
     readonly deleteSlide: () => void;
     readonly setLayout: (layout: Layout) => void;
-    readonly setStyle: (patch: Partial<TextStyle>) => void;
+    /** Paragraph formatting of the box: alignment, list, line spacing. */
+    readonly setStyle: (patch: Partial<Pick<TextStyle, "align" | "list" | "lineSpacing">>) => void;
+    /** Character formatting: the selected letters while typing, the whole text of a selected box otherwise. */
+    readonly format: (f: Format) => void;
+    readonly clearFormat: () => void;
     readonly growFont: (step: 1 | -1) => void;
     readonly setFill: (color: string | null) => void;
     readonly setStroke: (color: string) => void;
@@ -57,11 +62,13 @@ interface Props {
     readonly deck: Deck;
     readonly slide: Slide;
     readonly selected: SlideElement | undefined;
+    /** The character formatting to show: of the selected letters while typing, of the whole box otherwise. */
+    readonly format: CharStyle | undefined;
     readonly actions: RibbonActions;
     /** Shows the «Файл» tab: a new deck, open and save a file. */
     readonly files: boolean;
     readonly full: boolean;
     readonly onToggleFull: () => void;
 }
-export declare const Ribbon: ({ tab, onTab, deck, slide, selected, actions: a, files, full, onToggleFull }: Props) => import("react").JSX.Element;
+export declare const Ribbon: ({ tab, onTab, deck, slide, selected, format: style, actions: a, files, full, onToggleFull }: Props) => import("react").JSX.Element;
 export {};
