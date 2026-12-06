@@ -5,6 +5,27 @@
   Slides, layouts, text, shapes, pictures, backgrounds, transitions, animations and a slide show, drawn with <a href="https://konvajs.org">Konva</a> (MIT). Made for <a href="https://eduprostir.com">EduProstir</a>.
 </p>
 
+<p align="center">
+  <a href="https://github.com/zavada123/edu-slides/actions/workflows/pages.yml"><img alt="Build and deploy" src="https://github.com/zavada123/edu-slides/actions/workflows/pages.yml/badge.svg?branch=main"></a>
+  <a href="https://zavada123.github.io/edu-slides/"><img alt="Live demo" src="https://img.shields.io/badge/demo-live-2ea44f?logo=githubpages&logoColor=white"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white">
+  <img alt="React 19" src="https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=black">
+  <img alt="Konva" src="https://img.shields.io/badge/canvas-Konva-0d83cd">
+</p>
+
+<p align="center">
+  <a href="https://zavada123.github.io/edu-slides/"><b>Live demo</b></a> ·
+  <a href="https://eduprostir.com/slides"><b>On EduProstir</b></a> ·
+  <a href="#installation">Installation</a> ·
+  <a href="#usage">Usage</a> ·
+  <a href="#goals">Goals</a>
+</p>
+
+<p align="center">
+  <a href="https://zavada123.github.io/edu-slides/"><img src="docs/screenshot.png" alt="edu-slides: the task card «Слайд «Осінь»» on the left and the editor with the ribbon, the slide list and the title slide «Пори року»" width="800"></a>
+</p>
+
 ## Status
 
 Prototype. Seven exercises for grades 3–4 (textbooks «Я досліджую світ 3» and «Інформатика 4», Корнієнко та ін.). The plan for grades 5–7 (themes, hyperlinks, action buttons, triggers, media) is in the project notes.
@@ -24,6 +45,14 @@ The deck is plain data: text, numbers, colours and ids. There is no HTML anywher
 An external link in the show opens only after the student confirms, with `rel="noopener noreferrer"`.
 
 A photo the student adds (the «Моє фото» button, Ctrl+V or a file dropped on the slide) must be PNG, JPEG, GIF, WebP or BMP, at most 20 MB. SVG is refused. The trainer draws the photo again on a canvas, at most 1920 px on the longer side, so only pixels stay (no scripts, no location data). The photo is kept in this browser (IndexedDB) under a random `upload:<uuid>` id. A site that stores files on its server serves them through `resolveAsset`.
+
+## Installation
+
+```bash
+npm install github:zavada123/edu-slides#<commit>
+```
+
+Pin a commit, so that an update never changes the tasks you have already given out. The built package is committed in `lib/`. Peer dependencies: `react` and `react-dom` 19 or newer.
 
 ## Usage
 
