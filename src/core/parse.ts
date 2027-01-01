@@ -103,8 +103,17 @@ const animation = (v: unknown): Animation => {
     group,
     effect: oneOf(o.effect, EFFECTS[group]),
     start: oneOf(o.start, ["click", "with", "after"] as const),
-    duration: num(o.duration, 0.25, 10)
+    duration: num(o.duration, 0.25, 10),
+    ...(o.trigger === undefined ? {} : { trigger: id(o.trigger) })
   }
+}
+
+/** A trigger must name an object of the same slide (the object itself too); a trigger to nothing is dropped, so the effect runs in order. */
+const checkTrigger = (e: SlideElement, ids: ReadonlySet<string>): SlideElement => {
+  const trigger = e.animation?.trigger
+  if (e.animation === undefined || trigger === undefined || ids.has(trigger)) return e
+  const { trigger: _dropped, ...animation } = e.animation
+  return { ...e, animation }
 }
 
 /** Only links to a slide of this deck or to a `https:` page: `javascript:`, `data:` and the rest are refused. */
@@ -186,13 +195,14 @@ const slide = (v: unknown, slideIds: ReadonlySet<string>): Slide => {
   const o = obj(v)
   const elements = Array.isArray(o.elements) && o.elements.length <= LIMITS.elementsPerSlide ? o.elements : fail()
   const parsed = elements.map((e) => element(e, slideIds))
-  if (new Set(parsed.map((e) => e.id)).size !== parsed.length) fail()
+  const elementIds = new Set(parsed.map((e) => e.id))
+  if (elementIds.size !== parsed.length) fail()
   return {
     id: id(o.id),
     layout: oneOf(o.layout, LAYOUTS),
     background: color(o.background),
     ...(o.backgroundImage === undefined ? {} : { backgroundImage: typeof o.backgroundImage === "string" && isAssetId(o.backgroundImage) ? o.backgroundImage : fail() }),
-    elements: parsed,
+    elements: parsed.map((e) => checkTrigger(e, elementIds)),
     hidden: bool(o.hidden ?? false),
     transition: transition(o.transition ?? { effect: "none", duration: 1 }),
     notes: text(o.notes ?? "", LIMITS.notesLength)

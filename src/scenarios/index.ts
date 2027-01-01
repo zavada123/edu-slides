@@ -1,9 +1,10 @@
+import { grade7 } from "./grade7.ts"
 import type { Scenario } from "./types.ts"
 
 export type { Scenario, ScenarioTopic } from "./types.ts"
 export { TOPIC_NAMES } from "./types.ts"
 
-/** Exercises for grades 3–4 (textbooks «Я досліджую світ 3» and «Інформатика 4», Корнієнко та ін., Ранок). */
+/** Exercises for grades 3–4 (textbooks «Я досліджую світ 3» and «Інформатика 4», Корнієнко та ін., Ранок), then grade 7. */
 export const scenarios: ReadonlyArray<Scenario> = [
   {
     id: "g3-autumn-slide",
@@ -139,7 +140,8 @@ export const scenarios: ReadonlyArray<Scenario> = [
       { type: "animation", slides: 2, kind: "image", group: "entrance" },
       { type: "transition", slides: "all" }
     ]
-  }
+  },
+  ...grade7
 ]
 
 export const scenarioById = (id: string): Scenario | undefined => scenarios.find((s) => s.id === id)

@@ -2,7 +2,7 @@ import type Konva from "konva"
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { Layer, Stage } from "react-konva"
 import type { Deck, SlideElement } from "../core/model.ts"
-import { animationSteps } from "../core/steps.ts"
+import { animationSteps, triggerIds, triggerSteps } from "../core/steps.ts"
 import { SLIDE_HEIGHT, SLIDE_WIDTH } from "../core/model.ts"
 import type { ResolveAsset } from "./pictures.ts"
 import { SlideElements } from "./SlideElements.tsx"
@@ -28,10 +28,10 @@ const prepare = (node: Konva.Group, el: SlideElement) => {
   node.rotation(el.rotation)
 }
 
-/** Puts a node in the state after its effect, for a slide the show comes back to. */
+/** Puts a node in the state after its effect, for a slide the show comes back to. Trigger effects wait again. */
 const finish = (node: Konva.Group, el: SlideElement) => {
   prepare(node, el)
-  node.opacity(el.animation?.group === "exit" ? 0 : 1)
+  if (el.animation?.trigger === undefined) node.opacity(el.animation?.group === "exit" ? 0 : 1)
 }
 
 const play = (node: Konva.Group, el: SlideElement, delay: number) => {
@@ -98,6 +98,9 @@ export const SlideShow = ({ deck, startAt, resolveAsset, onClose }: Props) => {
   const linkClicked = useRef(false)
   const slide = shown[pos.index]
   const steps = slide ? animationSteps(slide) : []
+  const triggers = new Set(slide ? triggerIds(slide) : [])
+  /** How many clicks each trigger object of the slide has had. */
+  const triggerClicks = useRef(new Map<string, number>())
 
   const nodeRef = useCallback((id: string, node: Konva.Group | null) => {
     if (node) nodes.current.set(id, node)
@@ -107,6 +110,7 @@ export const SlideShow = ({ deck, startAt, resolveAsset, onClose }: Props) => {
   // A new slide: objects wait for their clicks, or show the end state when the show came back to it.
   useLayoutEffect(() => {
     if (!slide) return
+    triggerClicks.current = new Map()
     for (const el of slide.elements) {
       const node = nodes.current.get(el.id)
       if (node) (pos.built ? finish : prepare)(node, el)
@@ -163,7 +167,25 @@ export const SlideShow = ({ deck, startAt, resolveAsset, onClose }: Props) => {
     }
   }, [onClose])
 
+  /** A click on a trigger plays its next group of effects; after the last group the click does nothing. */
+  const onTrigger = (el: SlideElement) => {
+    if (!slide) return
+    const done = triggerClicks.current.get(el.id) ?? 0
+    const step = triggerSteps(slide, el.id)[done]
+    if (!step) return
+    for (const item of step) {
+      const node = nodes.current.get(item.el.id)
+      if (node) play(node, item.el, item.delay)
+    }
+    triggerClicks.current.set(el.id, done + 1)
+  }
+
   const onLink = (el: SlideElement) => {
+    if (triggers.has(el.id)) {
+      linkClicked.current = true
+      onTrigger(el)
+      if (!el.link) return
+    }
     if (!el.link) return
     linkClicked.current = true
     if ("slide" in el.link) {
@@ -195,7 +217,7 @@ export const SlideShow = ({ deck, startAt, resolveAsset, onClose }: Props) => {
         <div key={slide.id} className={`esl-show-slide esl-tr-${transition.effect}`} style={{ width, height: width * (SLIDE_HEIGHT / SLIDE_WIDTH), animationDuration: `${transition.duration}s` }}>
           <Stage width={width} height={width * (SLIDE_HEIGHT / SLIDE_WIDTH)} scaleX={scale} scaleY={scale}>
             <Layer>
-              <SlideElements slide={slide} resolveAsset={resolveAsset} nodeRef={nodeRef} onLinkClick={onLink} />
+              <SlideElements slide={slide} resolveAsset={resolveAsset} nodeRef={nodeRef} onLinkClick={onLink} triggers={triggers} />
             </Layer>
           </Stage>
         </div>

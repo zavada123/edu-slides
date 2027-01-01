@@ -19,6 +19,8 @@ interface Props extends ElementHandlers {
     readonly resolveAsset?: ResolveAsset | undefined;
     /** Konva nodes by element id, for the transformer and the show's animations. */
     readonly nodeRef?: (id: string, node: Konva.Group | null) => void;
+    /** Show mode: ids of trigger objects, which take a click as links do. */
+    readonly triggers?: ReadonlySet<string>;
 }
-export declare const SlideElements: ({ slide, editor, editingId, resolveAsset, nodeRef, onSelect, onEdit, onMoved, onLinkClick }: Props) => import("react").JSX.Element;
+export declare const SlideElements: ({ slide, editor, editingId, resolveAsset, nodeRef, onSelect, onEdit, onMoved, onLinkClick, triggers }: Props) => import("react").JSX.Element;
 export {};

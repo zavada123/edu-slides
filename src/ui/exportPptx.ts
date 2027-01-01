@@ -9,8 +9,8 @@ import type { Deck, ShapeKind, Slide, SlideElement, TextStyle } from "../core/mo
 import { type CharStyle, charStyle, type Formatted, runsOf } from "../core/richText.ts"
 import { SLIDE_HEIGHT, SLIDE_WIDTH } from "../core/model.ts"
 import { libraryPicture } from "../core/library.ts"
-import { timingXml, transitionXml, withMotion, type MotionItem } from "../core/pptxMotion.ts"
-import { animationSteps } from "../core/steps.ts"
+import { timingXml, transitionXml, withMotion, type MotionItem, type TriggerMotion } from "../core/pptxMotion.ts"
+import { animationSteps, type StepItem, triggerIds, triggerSteps } from "../core/steps.ts"
 import { deckFileName } from "./deckFile.ts"
 import { pictureUrl, type ResolveAsset } from "./pictures.ts"
 import { storedPictureBlob } from "./uploads.ts"
@@ -210,13 +210,18 @@ const addSlide = async (pptx: PptxGenJS, slide: Slide, resolve: ResolveAsset | u
     else if (added === "missing") missing += 1
   }
   if (slide.notes.trim() !== "") out.addNotes(slide.notes)
-  const steps = animationSteps(slide).map((step) =>
-    step.flatMap((item): MotionItem[] => {
-      const spid = spids.get(item.el.id)
-      return spid === undefined || !item.el.animation ? [] : [{ spid, animation: item.el.animation, delay: item.delay, hasText: item.el.kind !== "image" }]
-    })
-  )
-  return { missing, transition: transitionXml(slide.transition), timing: timingXml(steps) }
+  const motion = (steps: ReadonlyArray<ReadonlyArray<StepItem>>): ReadonlyArray<ReadonlyArray<MotionItem>> =>
+    steps.map((step) =>
+      step.flatMap((item): MotionItem[] => {
+        const spid = spids.get(item.el.id)
+        return spid === undefined || !item.el.animation ? [] : [{ spid, animation: item.el.animation, delay: item.delay, hasText: item.el.kind !== "image" }]
+      })
+    )
+  const triggers = triggerIds(slide).flatMap((id): TriggerMotion[] => {
+    const spid = spids.get(id)
+    return spid === undefined ? [] : [{ spid, steps: motion(triggerSteps(slide, id)) }]
+  })
+  return { missing, transition: transitionXml(slide.transition), timing: timingXml(motion(animationSteps(slide)), triggers) }
 }
 
 /** Adds the transitions and animations to the slide XML of the file that pptxgenjs wrote. */

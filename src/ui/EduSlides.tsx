@@ -290,6 +290,9 @@ export const EduSlides = ({ scenario, initialDeck, onChange, onCheck, selfCheck 
       selected && patchSelected({ animation: { group, effect, start: selected.animation?.start ?? "click", duration: selected.animation?.duration ?? (effect === "appear" || effect === "disappear" ? 0.25 : 1) } }),
     setAnimationStart: (s) => selected?.animation && patchSelected({ animation: { ...selected.animation, start: s } }),
     removeAnimation: () => selectedId && commit((d) => ops.clearElementField(d, sid, selectedId, "animation")),
+    setTrigger: (trigger) => selectedId && commit((d) => ops.setTrigger(d, sid, selectedId, trigger)),
+    selectElement: (id) => select(id),
+    renameElement: (id, name) => commit((d) => ops.renameElement(d, sid, id, name)),
     toggleHidden: () => slide && commit((d) => ops.updateSlide(d, sid, { hidden: !slide.hidden })),
     showFromStart: () => setShowAt(0),
     showFromCurrent: () => setShowAt(slideIndex),
@@ -453,7 +456,7 @@ export const EduSlides = ({ scenario, initialDeck, onChange, onCheck, selfCheck 
           <span className="esl-status-text">
             Слайд {slideIndex + 1} з {deck.slides.length}
             {slide.hidden && " · прихований"}
-            {selected && <span> · {selected.name}{selected.animation ? ` · анімація «${EFFECT_NAMES[selected.animation.effect]}»` : ""}{selected.link ? " · посилання" : ""}</span>}
+            {selected && <span> · {selected.name}{selected.animation ? ` · анімація «${EFFECT_NAMES[selected.animation.effect]}»${selected.animation.trigger !== undefined ? " · тригер" : ""}` : ""}{selected.link ? " · посилання" : ""}</span>}
           </span>
           <span className="esl-notice" role="status">{notice}</span>
           <button type="button" className="esl-status-btn" aria-pressed={notesOpen} data-command="view.notes" onClick={() => setNotesOpen((o) => !o)}>

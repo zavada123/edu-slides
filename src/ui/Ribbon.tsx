@@ -30,6 +30,7 @@ import {
   ImageDown,
   ImagePlus,
   Images,
+  Layers,
   LayoutTemplate,
   Link,
   List,
@@ -39,6 +40,7 @@ import {
   MessageSquare,
   Minimize2,
   MonitorPlay,
+  MousePointerClick,
   MoveRight,
   PaintBucket,
   PanelLeftClose,
@@ -99,6 +101,7 @@ import { type SlideAlign, slideTitle } from "../core/ops.ts"
 import type { CharStyle, Format } from "../core/richText.ts"
 import { safeUrl } from "../core/parse.ts"
 import { pictureUrl } from "./pictures.ts"
+import { SelectionPane, TriggerPanel } from "./ObjectPanels.tsx"
 import { Btn, Group, LayoutIcon, Menu, Row, Stack, Swatches } from "./RibbonParts.tsx"
 
 export type Tab = "file" | "home" | "insert" | "design" | "transitions" | "animations" | "show"
@@ -157,6 +160,10 @@ export interface RibbonActions {
   readonly setAnimation: (group: EffectGroup, effect: Effect) => void
   readonly setAnimationStart: (start: AnimationStart) => void
   readonly removeAnimation: () => void
+  /** «Тригер»: the object whose click starts the effect of the selected object; `null` for the order of clicks. */
+  readonly setTrigger: (trigger: string | null) => void
+  readonly selectElement: (id: string) => void
+  readonly renameElement: (id: string, name: string) => void
   readonly toggleHidden: () => void
   readonly showFromStart: () => void
   readonly showFromCurrent: () => void
@@ -462,6 +469,9 @@ export const Ribbon = ({ tab, onTab, deck, slide, selected, format: style, actio
               <Stack>
                 <Btn command="arrange.front" label="На передній план" icon={<BringToFront />} wide disabled={!selected} onClick={() => a.arrange("front")} />
                 <Btn command="arrange.back" label="На задній план" icon={<SendToBack />} wide disabled={!selected} onClick={() => a.arrange("back")} />
+                <Menu command="arrange.pane" label="Область виділення" icon={<Layers />}>
+                  {() => <SelectionPane slide={slide} selectedId={selected?.id ?? null} onSelect={a.selectElement} onRename={a.renameElement} />}
+                </Menu>
                 <Menu command="arrange.align" label="Вирівняти" icon={<AlignCenterHorizontal />} disabled={!selected}>
                   {(close) =>
                     (Object.keys(ALIGN_NAMES) as SlideAlign[]).map((w) => {
@@ -593,7 +603,15 @@ export const Ribbon = ({ tab, onTab, deck, slide, selected, format: style, actio
                 <Btn command="animation.remove" label="Прибрати анімацію" icon={<X />} wide disabled={!selected?.animation} onClick={a.removeAnimation} />
               </Stack>
             </Group>
+            <Group title="Розширена анімація">
+              <Menu command="animation.trigger" label="Тригер" icon={<MousePointerClick />} large disabled={!selected?.animation}>
+                {(close) => (selected ? <TriggerPanel slide={slide} selected={selected} onTrigger={a.setTrigger} close={close} /> : null)}
+              </Menu>
+            </Group>
             {!selected && <p className="esl-tip">Спершу клацни об'єкт на слайді.</p>}
+            {selected?.animation?.trigger !== undefined && (
+              <p className="esl-tip">Тригер: за клацанням на «{slide.elements.find((e) => e.id === selected.animation?.trigger)?.name ?? "?"}»</p>
+            )}
           </>
         )}
         {tab === "show" && (

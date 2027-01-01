@@ -2,14 +2,15 @@ import type { Goal } from "../core/goals.ts"
 import type { SlideSpec } from "../core/start.ts"
 
 /** The skill an exercise trains: the catalog groups exercises of one grade by it. */
-export type ScenarioTopic = "slides" | "text" | "pictures" | "design" | "animation"
+export type ScenarioTopic = "slides" | "text" | "pictures" | "design" | "animation" | "links"
 
 export const TOPIC_NAMES: Readonly<Record<ScenarioTopic, string>> = {
   slides: "Слайди",
   text: "Текст на слайдах",
   pictures: "Малюнки й фігури",
   design: "Оформлення",
-  animation: "Анімація й показ"
+  animation: "Анімація й показ",
+  links: "Посилання й тригери"
 }
 
 /** One exercise: the deck at the start, what to do, and how to check it. */

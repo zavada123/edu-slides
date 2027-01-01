@@ -85,6 +85,38 @@ export type Goal = GoalBase & ({
     readonly kind?: SlideElement["kind"];
     readonly group?: EffectGroup;
     readonly effect?: Effect;
+}
+/**
+ * An object has a link (grade 7, «Гіперпосилання»). `contains` looks in its text or name; `to` is the title of the
+ * slide the link leads to; `urlContains` is a part of the web address. Without `to` and `urlContains` any link counts.
+ */
+ | {
+    readonly type: "link";
+    readonly slides?: Slides;
+    readonly kind?: SlideElement["kind"];
+    readonly contains?: string;
+    readonly to?: string;
+    readonly urlContains?: string;
+}
+/**
+ * An effect starts by a trigger (grade 7). `contains` finds the animated object by its text or name; `by` finds the
+ * trigger object by its name or text, `byAsset` by its picture.
+ */
+ | {
+    readonly type: "trigger";
+    readonly slides?: Slides;
+    readonly contains?: string;
+    readonly group?: EffectGroup;
+    readonly by?: string;
+    readonly byAsset?: string;
+}
+/** An object has this name in «Область виділення»; `asset` finds a picture by its drawing. */
+ | {
+    readonly type: "name";
+    readonly slides?: Slides;
+    readonly kind?: SlideElement["kind"];
+    readonly asset?: string;
+    readonly equals: string;
 });
 export interface GoalResult {
     readonly goal: Goal;

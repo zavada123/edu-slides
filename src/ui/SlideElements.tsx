@@ -135,13 +135,17 @@ interface Props extends ElementHandlers {
   readonly resolveAsset?: ResolveAsset | undefined
   /** Konva nodes by element id, for the transformer and the show's animations. */
   readonly nodeRef?: (id: string, node: Konva.Group | null) => void
+  /** Show mode: ids of trigger objects, which take a click as links do. */
+  readonly triggers?: ReadonlySet<string>
 }
 
-export const SlideElements = ({ slide, editor = false, editingId = null, resolveAsset, nodeRef, onSelect, onEdit, onMoved, onLinkClick }: Props) => (
+export const SlideElements = ({ slide, editor = false, editingId = null, resolveAsset, nodeRef, onSelect, onEdit, onMoved, onLinkClick, triggers }: Props) => (
   <>
     <Rect width={SLIDE_WIDTH} height={SLIDE_HEIGHT} fill={slide.background} listening={editor} onMouseDown={() => onSelect?.("")} onTap={() => onSelect?.("")} />
     {slide.backgroundImage !== undefined && <BackgroundImage asset={slide.backgroundImage} resolve={resolveAsset} />}
-    {slide.elements.map((el) => (
+    {slide.elements.map((el) => {
+      const clickable = !editor && (el.link !== undefined || triggers?.has(el.id) === true)
+      return (
       <Group
         key={el.id}
         id={el.id}
@@ -150,20 +154,21 @@ export const SlideElements = ({ slide, editor = false, editingId = null, resolve
         y={el.y}
         rotation={el.rotation}
         draggable={editor && editingId !== el.id}
-        listening={editor || el.link !== undefined}
+        listening={editor || clickable}
         onMouseDown={() => onSelect?.(el.id)}
         onTap={() => onSelect?.(el.id)}
         onDblClick={() => (el.kind === "text" || el.kind === "shape") && onEdit?.(el.id)}
         onDblTap={() => (el.kind === "text" || el.kind === "shape") && onEdit?.(el.id)}
         onDragEnd={(e) => onMoved?.(el.id, Math.round(e.target.x()), Math.round(e.target.y()))}
         onClick={() => onLinkClick?.(el)}
-        {...(!editor && el.link ? { onMouseEnter: (e: Konva.KonvaEventObject<MouseEvent>) => setCursor(e, "pointer"), onMouseLeave: (e: Konva.KonvaEventObject<MouseEvent>) => setCursor(e, "") } : {})}
+        {...(clickable ? { onMouseEnter: (e: Konva.KonvaEventObject<MouseEvent>) => setCursor(e, "pointer"), onMouseLeave: (e: Konva.KonvaEventObject<MouseEvent>) => setCursor(e, "") } : {})}
       >
         {el.kind === "text" && <TextNode el={el} editor={editor} editing={editingId === el.id} />}
         {el.kind === "shape" && <ShapeNode el={el} editing={editingId === el.id} />}
         {el.kind === "image" && <ImageNode el={el} resolve={resolveAsset} />}
       </Group>
-    ))}
+      )
+    })}
   </>
 )
 

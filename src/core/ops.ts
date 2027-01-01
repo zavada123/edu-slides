@@ -120,7 +120,16 @@ export const duplicateSlide = (deck: Deck, slideId: string): { readonly deck: De
   const index = deck.slides.findIndex((s) => s.id === slideId)
   const source = deck.slides[index]
   if (!source || deck.slides.length >= LIMITS.slides) return { deck, slideId }
-  const copy: Slide = { ...source, id: newId("s"), elements: source.elements.map((e) => ({ ...e, id: newId(e.kind[0] ?? "e") })) }
+  const ids = new Map(source.elements.map((e) => [e.id, newId(e.kind[0] ?? "e")]))
+  const copy: Slide = {
+    ...source,
+    id: newId("s"),
+    elements: source.elements.map((e) => {
+      const trigger = e.animation?.trigger
+      const animation = e.animation && trigger !== undefined ? { animation: { ...e.animation, trigger: ids.get(trigger) ?? trigger } } : {}
+      return { ...e, ...animation, id: ids.get(e.id) ?? e.id }
+    })
+  }
   return { deck: { slides: [...deck.slides.slice(0, index + 1), copy, ...deck.slides.slice(index + 1)] }, slideId: copy.id }
 }
 
@@ -198,8 +207,38 @@ export const clearElementField = (deck: Deck, slideId: string, elementId: string
     })
   }))
 
+/** Drops the trigger of an animation: the effect goes back to the order of the slide. */
+const withoutTrigger = (e: SlideElement): SlideElement => {
+  if (e.animation?.trigger === undefined) return e
+  const { trigger: _dropped, ...animation } = e.animation
+  return { ...e, animation }
+}
+
+/** Removes an object; effects it triggered go back to the order of the slide. */
 export const deleteElement = (deck: Deck, slideId: string, elementId: string): Deck =>
-  replaceSlide(deck, slideId, (s) => ({ ...s, elements: s.elements.filter((e) => e.id !== elementId) }))
+  replaceSlide(deck, slideId, (s) => ({
+    ...s,
+    elements: s.elements.filter((e) => e.id !== elementId).map((e) => (e.animation?.trigger === elementId ? withoutTrigger(e) : e))
+  }))
+
+/** «Тригер › За клацанням на»: the effect of the object waits for a click on `trigger`; `null` puts it back in order. */
+export const setTrigger = (deck: Deck, slideId: string, elementId: string, trigger: string | null): Deck =>
+  replaceSlide(deck, slideId, (s) => {
+    if (trigger !== null && !s.elements.some((e) => e.id === trigger)) return s
+    return {
+      ...s,
+      elements: s.elements.map((e) => {
+        if (e.id !== elementId || !e.animation) return e
+        return trigger === null ? withoutTrigger(e) : { ...e, animation: { ...e.animation, trigger } }
+      })
+    }
+  })
+
+/** A new name of an object (the «Область виділення» pane); an empty name is refused. */
+export const renameElement = (deck: Deck, slideId: string, elementId: string, name: string): Deck => {
+  const clean = name.replace(/\s+/g, " ").trim().slice(0, LIMITS.nameLength)
+  return clean === "" ? deck : updateElement(deck, slideId, elementId, { name: clean })
+}
 
 /** Moves an element to the top (`front`) or the bottom of the slide. */
 export const reorderElement = (deck: Deck, slideId: string, elementId: string, where: "front" | "back"): Deck =>
@@ -263,7 +302,8 @@ export const slideTitle = (slide: Slide): string =>
 
 /** A copy of an object with a new id, moved down and right so the copy does not hide the original. */
 export const cloneElement = (element: SlideElement, offset: number): SlideElement => ({
-  ...element,
+  // The copy may go to another slide, where the trigger object does not exist.
+  ...withoutTrigger(element),
   id: newId(element.kind[0] ?? "e"),
   x: element.x + offset,
   y: element.y + offset

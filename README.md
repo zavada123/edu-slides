@@ -28,7 +28,9 @@
 
 ## Status
 
-Prototype. Seven exercises for grades 3–4 (textbooks «Я досліджую світ 3» and «Інформатика 4», Корнієнко та ін.). The plan for grades 5–7 (themes, hyperlinks, action buttons, triggers, media) is in the project notes.
+Prototype. Seven exercises for grades 3–4 (textbooks «Я досліджую світ 3» and «Інформатика 4», Корнієнко та ін.) and four for grade 7 (textbook «Інформатика 7», Ривкінд та ін., §3.1–3.2): a slide menu with links to slides, links to web pages, and quizzes with triggers.
+
+Triggers work as in PowerPoint: select an object with an effect, then «Анімація» › «Тригер» › «За клацанням на» and an object of the slide. In the show the effect waits for a click on that object. «Основне» › «Упорядкування» › «Область виділення» lists the objects of the slide and renames them. The `.pptx` file keeps triggers as interactive sequences.
 
 ## Why
 
@@ -102,6 +104,9 @@ grade(scenarioById("g3-photo-album")!, answer) // { status: "checked", solved, r
 | `inside` | no object sticks out of the slide |
 | `transition` | slides have a transition |
 | `animation` | an object has an animation of a group or effect |
+| `link` | an object (found by its text or name) links to the slide with a title (`to`) or to a web page (`urlContains`) |
+| `trigger` | the effect of an object starts by a click on another object, found by its name or text (`by`) or its picture (`byAsset`) |
+| `name` | an object (or a library picture) has a name in «Область виділення» |
 
 `slides` picks slides: a number (from 1), `"any"`, `"all"` or `{ from, to }`.
 

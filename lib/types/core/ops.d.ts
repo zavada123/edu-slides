@@ -29,7 +29,12 @@ export declare const updateElement: (deck: Deck, slideId: string, elementId: str
 export declare const setFormatted: (deck: Deck, slideId: string, elementId: string, f: Formatted) => Deck;
 /** Drops a field the patch type cannot unset (animation, link, fill). */
 export declare const clearElementField: (deck: Deck, slideId: string, elementId: string, field: "animation" | "link" | "fill") => Deck;
+/** Removes an object; effects it triggered go back to the order of the slide. */
 export declare const deleteElement: (deck: Deck, slideId: string, elementId: string) => Deck;
+/** «Тригер › За клацанням на»: the effect of the object waits for a click on `trigger`; `null` puts it back in order. */
+export declare const setTrigger: (deck: Deck, slideId: string, elementId: string, trigger: string | null) => Deck;
+/** A new name of an object (the «Область виділення» pane); an empty name is refused. */
+export declare const renameElement: (deck: Deck, slideId: string, elementId: string, name: string) => Deck;
 /** Moves an element to the top (`front`) or the bottom of the slide. */
 export declare const reorderElement: (deck: Deck, slideId: string, elementId: string, where: "front" | "back") => Deck;
 /** A new text box in the middle of the slide. */

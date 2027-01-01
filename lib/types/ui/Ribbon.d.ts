@@ -47,6 +47,10 @@ export interface RibbonActions {
     readonly setAnimation: (group: EffectGroup, effect: Effect) => void;
     readonly setAnimationStart: (start: AnimationStart) => void;
     readonly removeAnimation: () => void;
+    /** «Тригер»: the object whose click starts the effect of the selected object; `null` for the order of clicks. */
+    readonly setTrigger: (trigger: string | null) => void;
+    readonly selectElement: (id: string) => void;
+    readonly renameElement: (id: string, name: string) => void;
     readonly toggleHidden: () => void;
     readonly showFromStart: () => void;
     readonly showFromCurrent: () => void;
