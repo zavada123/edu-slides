@@ -1,13 +1,16 @@
 /** Reference solutions: what a student does, through the same operations as the editor. Used by the tests. */
-import type { Deck, TextElement } from "../core/model.ts"
+import type { Deck, SlideElement, TextElement } from "../core/model.ts"
 import {
   addElement,
   addSlide,
   moveSlide,
   newPicture,
+  newShape,
   newTextBox,
+  renameElement,
   setBackgroundAll,
   setTransitionAll,
+  setTrigger,
   updateElement
 } from "../core/ops.ts"
 
@@ -24,6 +27,30 @@ const bodyOf = (deck: Deck, index: number): TextElement => {
 }
 
 const slideId = (deck: Deck, index: number): string => deck.slides[index]?.id ?? ""
+
+/** The object of a slide whose text or name holds `word`. */
+const objectOf = (deck: Deck, index: number, word: string): SlideElement => {
+  const el = deck.slides[index]?.elements.find((e) => e.name === word || (e.kind !== "image" && e.text.includes(word)))
+  if (!el) throw new Error(`slide ${index + 1} has no «${word}»`)
+  return el
+}
+
+const pictureOf = (deck: Deck, index: number, asset: string): SlideElement => {
+  const el = deck.slides[index]?.elements.find((e) => e.kind === "image" && e.asset === asset)
+  if (!el) throw new Error(`slide ${index + 1} has no ${asset}`)
+  return el
+}
+
+/** A button: a shape with a text and a link to a slide. */
+const addButton = (deck: Deck, index: number, text: string, target: string): Deck =>
+  addElement(deck, slideId(deck, index), { ...newShape("roundRect"), text, x: 700, y: 440, height: 70, link: { slide: target } })
+
+/** Gives an object an entrance effect and makes `by` its trigger. */
+const triggered = (deck: Deck, index: number, el: SlideElement, by: SlideElement): Deck => {
+  const s = slideId(deck, index)
+  const animated = updateElement(deck, s, el.id, { animation: { group: "entrance", effect: "fade", start: "click", duration: 1 } })
+  return setTrigger(animated, s, el.id, by.id)
+}
 
 export const solutions: Readonly<Record<string, (start: Deck) => Deck>> = {
   "g3-autumn-slide": (start) => {
@@ -64,5 +91,33 @@ export const solutions: Readonly<Record<string, (start: Deck) => Deck>> = {
     if (!fish) throw new Error("no fish")
     const animated = updateElement(start, slideId(start, 1), fish.id, { animation: { group: "entrance", effect: "flyIn", start: "click", duration: 1 } })
     return setTransitionAll(animated, { effect: "fade", duration: 1 })
+  },
+  "g7-lviv-menu": (start) => {
+    let deck = start
+    for (const [i, word] of ["Ринкова площа", "Оперний театр", "Високий замок"].entries()) {
+      deck = updateElement(deck, slideId(deck, 1), objectOf(deck, 1, word).id, { link: { slide: slideId(deck, i + 2) } })
+    }
+    for (const i of [2, 3, 4]) deck = addButton(deck, i, "До меню", slideId(deck, 1))
+    return deck
+  },
+  "g7-kyiv-web": (start) => {
+    const s = slideId(start, 1)
+    const kyiv = updateElement(start, s, objectOf(start, 1, "Київ у Вікіпедії").id, { link: { url: "https://uk.wikipedia.org/wiki/%D0%9A%D0%B8%D1%97%D0%B2" } })
+    const anthem = updateElement(kyiv, s, objectOf(kyiv, 1, "Значок гімну").id, { link: { url: new URL("https://uk.wikipedia.org/wiki/Гімн_України").href } })
+    return addButton(anthem, 1, "На початок", slideId(anthem, 0))
+  },
+  "g7-star-quiz": (start) => {
+    const s = slideId(start, 0)
+    let deck = start
+    for (const [asset, name] of [["library:rocket", "Ракета"], ["library:sun", "Сонце"], ["library:planet", "Планета"]] as const) {
+      deck = renameElement(deck, s, pictureOf(deck, 0, asset).id, ` ${name} `)
+    }
+    deck = triggered(deck, 0, objectOf(deck, 0, "Напис 1"), pictureOf(deck, 0, "library:rocket"))
+    deck = triggered(deck, 0, objectOf(deck, 0, "Напис 2"), pictureOf(deck, 0, "library:sun"))
+    return triggered(deck, 0, objectOf(deck, 0, "Напис 3"), pictureOf(deck, 0, "library:planet"))
+  },
+  "g7-riddles": (start) => {
+    const deck = triggered(start, 0, objectOf(start, 0, "Клавіатура"), objectOf(start, 0, "Загадка 1"))
+    return triggered(deck, 0, objectOf(deck, 0, "Мишка"), objectOf(deck, 0, "Загадка 2"))
   }
 }

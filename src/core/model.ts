@@ -99,6 +99,11 @@ export interface Animation {
   readonly start: AnimationStart
   /** Seconds, 0.25…10. */
   readonly duration: number
+  /**
+   * A trigger: the id of an object of the same slide. The effect waits for a click on that object in the show
+   * («Тригер › За клацанням на»), not for a click anywhere. Absent: the effect is in the order of the slide.
+   */
+  readonly trigger?: string
 }
 
 export const TRANSITIONS = ["none", "fade", "push", "wipe", "zoom"] as const

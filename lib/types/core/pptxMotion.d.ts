@@ -15,7 +15,12 @@ export interface MotionItem {
 }
 /** `<p:transition>`, with the exact duration for PowerPoint 2010 and later; empty for a slide without a transition. */
 export declare const transitionXml: (t: Transition) => string;
-/** `<p:timing>` for the clicks of one slide; empty for a slide without animations. */
-export declare const timingXml: (steps: ReadonlyArray<ReadonlyArray<MotionItem>>) => string;
+/** The effects of one trigger object: PowerPoint plays them on a click on that shape (an interactive sequence). */
+export interface TriggerMotion {
+    readonly spid: number;
+    readonly steps: ReadonlyArray<ReadonlyArray<MotionItem>>;
+}
+/** `<p:timing>` for the clicks of one slide and its triggers; empty for a slide without animations. */
+export declare const timingXml: (steps: ReadonlyArray<ReadonlyArray<MotionItem>>, triggers?: ReadonlyArray<TriggerMotion>) => string;
 /** Puts the transition and the timing at the end of a slide's XML, where the schema wants them (after `p:clrMapOvr`). */
 export declare const withMotion: (slideXml: string, transition: string, timing: string) => string;

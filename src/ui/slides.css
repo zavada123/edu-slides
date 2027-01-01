@@ -606,6 +606,38 @@ html.esl-page-full body {
   font: inherit;
 }
 
+.esl-pane {
+  min-width: 280px;
+}
+
+.esl-pane-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px;
+  border-radius: 6px;
+}
+
+.esl-pane-row.is-selected {
+  background: var(--esl-pressed);
+}
+
+.esl-pane-pick {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+}
+
+.esl-pane-pick:hover {
+  background: var(--esl-hover);
+}
+
 .esl-btn.is-solid {
   background: var(--esl-accent);
   color: #fff;

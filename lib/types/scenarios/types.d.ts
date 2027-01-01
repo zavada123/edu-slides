@@ -1,7 +1,7 @@
 import type { Goal } from "../core/goals.ts";
 import type { SlideSpec } from "../core/start.ts";
 /** The skill an exercise trains: the catalog groups exercises of one grade by it. */
-export type ScenarioTopic = "slides" | "text" | "pictures" | "design" | "animation";
+export type ScenarioTopic = "slides" | "text" | "pictures" | "design" | "animation" | "links";
 export declare const TOPIC_NAMES: Readonly<Record<ScenarioTopic, string>>;
 /** One exercise: the deck at the start, what to do, and how to check it. */
 export interface Scenario {

@@ -6,6 +6,7 @@ import {
   type Effect,
   type EffectGroup,
   type Font,
+  GROUP_NAMES,
   type Layout,
   LAYOUT_NAMES,
   PALETTE,
@@ -91,6 +92,32 @@ export type Goal = GoalBase &
         readonly group?: EffectGroup
         readonly effect?: Effect
       }
+    /**
+     * An object has a link (grade 7, «Гіперпосилання»). `contains` looks in its text or name; `to` is the title of the
+     * slide the link leads to; `urlContains` is a part of the web address. Without `to` and `urlContains` any link counts.
+     */
+    | {
+        readonly type: "link"
+        readonly slides?: Slides
+        readonly kind?: SlideElement["kind"]
+        readonly contains?: string
+        readonly to?: string
+        readonly urlContains?: string
+      }
+    /**
+     * An effect starts by a trigger (grade 7). `contains` finds the animated object by its text or name; `by` finds the
+     * trigger object by its name or text, `byAsset` by its picture.
+     */
+    | {
+        readonly type: "trigger"
+        readonly slides?: Slides
+        readonly contains?: string
+        readonly group?: EffectGroup
+        readonly by?: string
+        readonly byAsset?: string
+      }
+    /** An object has this name in «Область виділення»; `asset` finds a picture by its drawing. */
+    | { readonly type: "name"; readonly slides?: Slides; readonly kind?: SlideElement["kind"]; readonly asset?: string; readonly equals: string }
   )
 
 export interface GoalResult {
@@ -196,9 +223,25 @@ export const describeGoal = (goal: Goal): string => {
     case "transition":
       return `${slidesLabel(goal.slides ?? "all")} є перехід${goal.effect ? ` «${TRANSITION_NAMES[goal.effect]}»` : ""}`
     case "animation":
-      return `${slidesLabel(goal.slides ?? "any")} ${goal.kind === "image" ? "малюнок має" : goal.kind === "text" ? "напис має" : "є об'єкт з"} анімацією${goal.group ? ` групи «${{ entrance: "Вхід", emphasis: "Виділення", exit: "Вихід" }[goal.group]}»` : ""}`
+      return `${slidesLabel(goal.slides ?? "any")} ${goal.kind === "image" ? "малюнок має" : goal.kind === "text" ? "напис має" : "є об'єкт з"} анімацією${goal.group ? ` групи «${GROUP_NAMES[goal.group]}»` : ""}`
+    case "link": {
+      const what = goal.contains !== undefined ? `«${goal.contains}»` : goal.kind !== undefined ? KIND_WORDS[goal.kind] : "об'єкт"
+      const where = goal.to !== undefined ? ` на слайд «${goal.to}»` : goal.urlContains !== undefined ? ` на сторінку ${goal.urlContains}` : ""
+      return `${slidesLabel(goal.slides ?? "any")} ${what} — посилання${where}`
+    }
+    case "trigger": {
+      const what = goal.contains !== undefined ? `«${goal.contains}»` : "об'єкт"
+      const by = goal.by !== undefined ? `«${goal.by}»` : goal.byAsset !== undefined ? `«${libraryPicture(goal.byAsset)?.name ?? goal.byAsset}»` : "інший об'єкт"
+      return `${slidesLabel(goal.slides ?? "any")} анімація ${what} запускається клацанням на ${by}`
+    }
+    case "name": {
+      const what = goal.asset !== undefined ? `малюнок «${libraryPicture(goal.asset)?.name ?? goal.asset}»` : goal.kind !== undefined ? KIND_WORDS[goal.kind] : "об'єкт"
+      return `${slidesLabel(goal.slides ?? "any")} ${what} має назву «${goal.equals}»`
+    }
   }
 }
+
+const KIND_WORDS: Readonly<Record<SlideElement["kind"], string>> = { text: "напис", shape: "фігура", image: "малюнок" }
 
 const DEFAULT_HINTS: Readonly<Record<Goal["type"], string>> = {
   slideCount: "Новий слайд додає кнопка «Створити слайд» на вкладці «Основне».",
@@ -211,7 +254,10 @@ const DEFAULT_HINTS: Readonly<Record<Goal["type"], string>> = {
   background: "Колір тла змінюють на вкладці «Конструктор».",
   inside: "Перетягни об'єкти так, щоб вони не виходили за край слайда.",
   transition: "Перехід вибирають на вкладці «Переходи».",
-  animation: "Виділи об'єкт і вибери ефект на вкладці «Анімація»."
+  animation: "Виділи об'єкт і вибери ефект на вкладці «Анімація».",
+  link: "Виділи об'єкт і натисни «Вставлення» › «Посилання». Перевір посилання в показі слайдів (F5).",
+  trigger: "Виділи об'єкт з анімацією і вибери «Анімація» › «Тригер» › «За клацанням на» потрібний об'єкт.",
+  name: "Відкрий «Основне» › «Область виділення», клацни назву об'єкта й надрукуй нову."
 }
 
 const near = (a: string, b: string): boolean => norm(a) === norm(b)
@@ -243,6 +289,31 @@ const isInside = (e: SlideElement): boolean =>
 const isVisible = (e: SlideElement): boolean => !(e.kind === "text" && e.text.trim() === "")
 
 const RATIO_SLACK = 0.08
+
+/** The object is named by `word`: its text or its name holds it. `undefined` fits every object. */
+const mentions = (e: SlideElement, word: string | undefined): boolean =>
+  word === undefined || norm(e.name).includes(norm(word)) || (e.kind !== "image" && norm(e.text).includes(norm(word)))
+
+/** A web address as a student reads it: `%D0%9B…` back to letters. */
+const readableUrl = (url: string): string => {
+  try {
+    return decodeURI(url)
+  } catch {
+    return url
+  }
+}
+
+const linkFits = (deck: Deck, e: SlideElement, to: string | undefined, urlContains: string | undefined): boolean => {
+  const link = e.link
+  if (link === undefined) return false
+  if (to !== undefined) {
+    if (!("slide" in link)) return false
+    const target = deck.slides.find((s) => s.id === link.slide)
+    return target !== undefined && near(slideTitle(target), to)
+  }
+  if (urlContains !== undefined) return "url" in link && norm(readableUrl(link.url)).includes(norm(urlContains))
+  return true
+}
 
 const check = (deck: Deck, goal: Goal): boolean => {
   switch (goal.type) {
@@ -300,6 +371,25 @@ const check = (deck: Deck, goal: Goal): boolean => {
             (goal.kind === undefined || e.kind === goal.kind) &&
             (goal.group === undefined || e.animation.group === goal.group) &&
             (goal.effect === undefined || e.animation.effect === goal.effect)
+        )
+      )
+    case "link":
+      return onSlides(deck, goal.slides ?? "any", (s) =>
+        s.elements.some((e) => (goal.kind === undefined || e.kind === goal.kind) && mentions(e, goal.contains) && linkFits(deck, e, goal.to, goal.urlContains))
+      )
+    case "trigger":
+      return onSlides(deck, goal.slides ?? "any", (s) =>
+        s.elements.some((e) => {
+          const a = e.animation
+          if (a?.trigger === undefined || !mentions(e, goal.contains) || (goal.group !== undefined && a.group !== goal.group)) return false
+          const by = s.elements.find((t) => t.id === a.trigger)
+          return by !== undefined && mentions(by, goal.by) && (goal.byAsset === undefined || (by.kind === "image" && by.asset === goal.byAsset))
+        })
+      )
+    case "name":
+      return onSlides(deck, goal.slides ?? "any", (s) =>
+        s.elements.some(
+          (e) => (goal.kind === undefined || e.kind === goal.kind) && (goal.asset === undefined || (e.kind === "image" && e.asset === goal.asset)) && near(e.name, goal.equals)
         )
       )
   }

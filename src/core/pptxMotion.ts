@@ -56,13 +56,13 @@ const PRESETS: Readonly<Record<Effect, { readonly id: number; readonly cls: Pres
   flyOut: { id: 2, cls: "exit", subtype: 4 }
 }
 
-/** Gives the time nodes of one slide their ids, from 3 (1 and 2 are the root and the main sequence). */
+/** Gives the time nodes of one slide their ids, from 2 (1 is the root). */
 interface Ids {
   next: () => number
 }
 
 const newIds = (): Ids => {
-  let n = 2
+  let n = 1
   return { next: () => ++n }
 }
 
@@ -124,7 +124,7 @@ const par = (ids: Ids, delay: number | "indefinite", children: string): string =
   `<p:par><p:cTn id="${ids.next()}" fill="hold"><p:stCondLst><p:cond delay="${delay}"/></p:stCondLst><p:childTnLst>${children}</p:childTnLst></p:cTn></p:par>`
 
 /** One click: the effects that start at the same moment share a par, as PowerPoint writes them. */
-const clickXml = (ids: Ids, step: ReadonlyArray<MotionItem>): string => {
+const clickXml = (ids: Ids, step: ReadonlyArray<MotionItem>, start: 0 | "indefinite"): string => {
   const outer = ids.next()
   const groups: Array<{ readonly delay: number; readonly items: MotionItem[] }> = []
   for (const item of step) {
@@ -142,23 +142,49 @@ const clickXml = (ids: Ids, step: ReadonlyArray<MotionItem>): string => {
       )
     )
     .join("")
-  return `<p:par><p:cTn id="${outer}" fill="hold"><p:stCondLst><p:cond delay="indefinite"/></p:stCondLst><p:childTnLst>${inner}</p:childTnLst></p:cTn></p:par>`
+  return `<p:par><p:cTn id="${outer}" fill="hold"><p:stCondLst><p:cond delay="${start}"/></p:stCondLst><p:childTnLst>${inner}</p:childTnLst></p:cTn></p:par>`
 }
 
-/** `<p:timing>` for the clicks of one slide; empty for a slide without animations. */
-export const timingXml = (steps: ReadonlyArray<ReadonlyArray<MotionItem>>): string => {
+/** The effects of one trigger object: PowerPoint plays them on a click on that shape (an interactive sequence). */
+export interface TriggerMotion {
+  readonly spid: number
+  readonly steps: ReadonlyArray<ReadonlyArray<MotionItem>>
+}
+
+const onClickOf = (spid: number): string => `<p:cond evt="onClick" delay="0">${target(spid)}</p:cond>`
+
+/** `<p:seq>` of a trigger: the first group starts with the click on the shape, each next click on it plays the next group. */
+const interactiveXml = (ids: Ids, trigger: TriggerMotion): string => {
+  const id = ids.next()
+  const groups = trigger.steps.map((s, i) => clickXml(ids, s, i === 0 ? 0 : "indefinite")).join("")
+  return (
+    `<p:seq concurrent="1" nextAc="seek"><p:cTn id="${id}" restart="whenNotActive" fill="hold" evtFilter="cancelBubble" nodeType="interactiveSeq">` +
+    `<p:stCondLst>${onClickOf(trigger.spid)}</p:stCondLst><p:endSync evt="end" delay="0"><p:rtn val="all"/></p:endSync>` +
+    `<p:childTnLst>${groups}</p:childTnLst></p:cTn><p:nextCondLst>${onClickOf(trigger.spid)}</p:nextCondLst></p:seq>`
+  )
+}
+
+/** `<p:timing>` for the clicks of one slide and its triggers; empty for a slide without animations. */
+export const timingXml = (steps: ReadonlyArray<ReadonlyArray<MotionItem>>, triggers: ReadonlyArray<TriggerMotion> = []): string => {
   const clicks = steps.filter((s) => s.length > 0)
-  if (clicks.length === 0) return ""
+  const interactive = triggers
+    .map((t) => ({ ...t, steps: t.steps.filter((s) => s.length > 0) }))
+    .filter((t) => t.steps.length > 0)
+  if (clicks.length === 0 && interactive.length === 0) return ""
   const ids = newIds()
-  const seq = clicks.map((s) => clickXml(ids, s)).join("")
-  const built = [...new Set(clicks.flat().filter((i) => i.hasText).map((i) => i.spid))]
+  const main =
+    clicks.length === 0
+      ? ""
+      : `<p:seq concurrent="1" nextAc="seek"><p:cTn id="${ids.next()}" dur="indefinite" nodeType="mainSeq"><p:childTnLst>${clicks.map((s) => clickXml(ids, s, "indefinite")).join("")}</p:childTnLst></p:cTn>` +
+        '<p:prevCondLst><p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:prevCondLst>' +
+        '<p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst></p:seq>'
+  const seqs = main + interactive.map((t) => interactiveXml(ids, t)).join("")
+  const all = [...clicks.flat(), ...interactive.flatMap((t) => t.steps.flat())]
+  const built = [...new Set(all.filter((i) => i.hasText).map((i) => i.spid))]
   const bldLst = built.length === 0 ? "" : `<p:bldLst>${built.map((spid) => `<p:bldP spid="${spid}" grpId="0" animBg="1"/>`).join("")}</p:bldLst>`
   return (
     '<p:timing><p:tnLst><p:par><p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst>' +
-    `<p:seq concurrent="1" nextAc="seek"><p:cTn id="2" dur="indefinite" nodeType="mainSeq"><p:childTnLst>${seq}</p:childTnLst></p:cTn>` +
-    '<p:prevCondLst><p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:prevCondLst>' +
-    '<p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst></p:seq>' +
-    `</p:childTnLst></p:cTn></p:par></p:tnLst>${bldLst}</p:timing>`
+    `${seqs}</p:childTnLst></p:cTn></p:par></p:tnLst>${bldLst}</p:timing>`
   )
 }
 
