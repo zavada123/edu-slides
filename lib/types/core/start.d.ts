@@ -7,6 +7,8 @@ export interface PictureSpec {
     readonly height?: number;
     /** The name in the selection pane; the library name by default. */
     readonly name?: string;
+    /** Degrees about the top-left corner, as the editor turns objects. Default 0. */
+    readonly rotation?: number;
 }
 /** A caption the student did not add: a menu item, a quiz answer. */
 export interface TextSpec {

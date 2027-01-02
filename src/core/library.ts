@@ -16,6 +16,8 @@ export const LIBRARY: ReadonlyArray<LibraryPicture> = [
   { id: "library:cat", name: "Кіт", album: "Тварини", ratio: 1 },
   { id: "library:dog", name: "Пес Бублик", album: "Тварини", ratio: 1 },
   { id: "library:fish", name: "Риба", album: "Тварини", ratio: 1.5 },
+  { id: "library:hamster", name: "Хом'як Бублик", album: "Тварини", ratio: 1 },
+  { id: "library:bowl", name: "Миска з обідом", album: "Тварини", ratio: 1.6 },
   { id: "library:snowman", name: "Сніговик", album: "Пори року", ratio: 0.75 },
   { id: "library:flower", name: "Квітка", album: "Пори року", ratio: 0.75 },
   { id: "library:sun", name: "Сонце", album: "Пори року", ratio: 1 },

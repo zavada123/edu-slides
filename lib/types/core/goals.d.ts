@@ -60,10 +60,28 @@ export type Goal = GoalBase & ({
     readonly maxWidth?: number;
     /** The picture keeps the proportions of the drawing (it was not squashed). */
     readonly keepRatio?: boolean;
-} | {
+    /** The picture is turned by this angle in degrees (0: it stands straight), give or take `TURN_SLACK`. */
+    readonly rotation?: number;
+}
+/** A shape; `contains` looks in its text (ignoring case), `fill` is its colour (near shades count). */
+ | {
     readonly type: "shape";
     readonly slides?: Slides;
     readonly shape?: ShapeKind;
+    readonly contains?: string;
+    readonly fill?: Color;
+}
+/** Pictures and shapes do not cover one another (a few units of overlap are allowed). */
+ | {
+    readonly type: "apart";
+    readonly slides?: Slides;
+}
+/** An «Стрілка» shape goes from the picture `from` to the picture `to`: its tail is near one, its point near the other. */
+ | {
+    readonly type: "arrow";
+    readonly slides?: Slides;
+    readonly from: string;
+    readonly to: string;
 }
 /** Background of the slides; any colour but white when `color` is absent. Near shades count. */
  | {

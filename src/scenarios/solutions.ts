@@ -86,6 +86,33 @@ export const solutions: Readonly<Record<string, (start: Deck) => Deck>> = {
     const t = titleOf(start, 0)
     return updateElement(start, slideId(start, 0), t.id, { style: { ...t.style, bold: true, color: "#dc2626", size: 60 } })
   },
+  "g4-hamster-says": (start) => addElement(start, slideId(start, 0), { ...newShape("callout"), text: "Я люблю моркву! ", x: 480, y: 160 }),
+  "g4-hamster-fit": (start) => {
+    const pic = pictureOf(start, 0, "library:hamster")
+    return updateElement(start, slideId(start, 0), pic.id, { x: 60, y: 170, width: 260, height: 260 })
+  },
+  "g4-arrow-bowl": (start) => {
+    // Tail next to the hamster (right, top), point at the bowl (left, bottom): the arrow turns by about 166°.
+    const tail = { x: 690, y: 300 }
+    const point = { x: 340, y: 390 }
+    const height = 80
+    const angle = Math.atan2(point.y - tail.y, point.x - tail.x)
+    const arrow = {
+      ...newShape("arrow"),
+      width: Math.hypot(point.x - tail.x, point.y - tail.y),
+      height,
+      rotation: (angle * 180) / Math.PI,
+      x: tail.x + (height / 2) * Math.sin(angle),
+      y: tail.y - (height / 2) * Math.cos(angle),
+      fill: "#e11d48"
+    }
+    return addElement(start, slideId(start, 0), arrow)
+  },
+  "g4-rocket-up": (start) => {
+    const s = slideId(start, 0)
+    const upright = updateElement(start, s, pictureOf(start, 0, "library:rocket").id, { rotation: 358, x: 260, y: 150 })
+    return addElement(upright, s, { ...newPicture("library:planet"), x: 500, y: 180, width: 280, height: 200 })
+  },
   "g4-fish-animation": (start) => {
     const fish = start.slides[1]?.elements.find((e) => e.kind === "image")
     if (!fish) throw new Error("no fish")

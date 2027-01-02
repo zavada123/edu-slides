@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react"
+import bowl from "./pictures/bowl.svg"
 import castle from "./pictures/castle.svg"
 import cat from "./pictures/cat.svg"
 import dog from "./pictures/dog.svg"
 import fish from "./pictures/fish.svg"
+import hamster from "./pictures/hamster.svg"
 import flower from "./pictures/flower.svg"
 import leaf from "./pictures/leaf.svg"
 import museum from "./pictures/museum.svg"
@@ -18,6 +20,8 @@ const LIBRARY_URLS: Readonly<Record<string, string>> = {
   "library:cat": cat,
   "library:dog": dog,
   "library:fish": fish,
+  "library:hamster": hamster,
+  "library:bowl": bowl,
   "library:snowman": snowman,
   "library:flower": flower,
   "library:sun": sun,

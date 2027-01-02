@@ -1,3 +1,4 @@
+import { grade4Pictures } from "./grade4.ts"
 import { grade7 } from "./grade7.ts"
 import type { Scenario } from "./types.ts"
 
@@ -119,6 +120,7 @@ export const scenarios: ReadonlyArray<Scenario> = [
       { type: "text", slides: 1, role: "title", equals: "Шкільний ярмарок", hint: "Не змінюй слова заголовка, лише його вигляд." }
     ]
   },
+  ...grade4Pictures,
   {
     id: "g4-fish-animation",
     grade: 4,
