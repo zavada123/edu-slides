@@ -28,7 +28,7 @@
 
 ## Status
 
-Prototype. Seven exercises for grades 3–4 (textbooks «Я досліджую світ 3» and «Інформатика 4», Корнієнко та ін.) and four for grade 7 (textbook «Інформатика 7», Ривкінд та ін., §3.1–3.2): a slide menu with links to slides, links to web pages, and quizzes with triggers.
+Prototype. Eleven exercises for grades 3–4 (textbooks «Я досліджую світ 3» and «Інформатика 4», Корнієнко та ін.) and four for grade 7 (textbook «Інформатика 7», Ривкінд та ін., §3.1–3.2). The grade 4 exercises for «Графічні об'єкти на слайдах» train a callout with the words of a hero, the size and place of a photo, an arrow turned towards a picture and a picture turned straight; the grade 7 ones train a slide menu with links to slides, links to web pages, and quizzes with triggers.
 
 Triggers work as in PowerPoint: select an object with an effect, then «Анімація» › «Тригер» › «За клацанням на» and an object of the slide. In the show the effect waits for a click on that object. «Основне» › «Упорядкування» › «Область виділення» lists the objects of the slide and renames them. The `.pptx` file keeps triggers as interactive sequences.
 
@@ -98,8 +98,10 @@ grade(scenarioById("g3-photo-album")!, answer) // { status: "checked", solved, r
 | `layout` | a slide has a layout |
 | `text` | a text box (of a role) is filled, `equals` or `contains` a text (case, spaces and apostrophes ignored) |
 | `textStyle` | a text is bold, italic, underlined, of a colour, at least a size, a font, an alignment |
-| `picture` | a library picture or album is on the slide, wider/narrower than, not squashed |
-| `shape` | a shape is on the slide |
+| `picture` | a library picture or album is on the slide, wider/narrower than, not squashed, turned by an angle (`rotation`, ±10°) |
+| `shape` | a shape is on the slide, with words in it (`contains`) and a fill colour (`fill`, near shades count) |
+| `apart` | pictures and shapes do not cover one another |
+| `arrow` | an «Стрілка» shape goes from one library picture (`from`, its tail) to another (`to`, its point) |
 | `background` | slides have a background colour (near shades count) |
 | `inside` | no object sticks out of the slide |
 | `transition` | slides have a transition |

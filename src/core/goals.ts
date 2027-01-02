@@ -78,8 +78,21 @@ export type Goal = GoalBase &
         readonly maxWidth?: number
         /** The picture keeps the proportions of the drawing (it was not squashed). */
         readonly keepRatio?: boolean
+        /** The picture is turned by this angle in degrees (0: it stands straight), give or take `TURN_SLACK`. */
+        readonly rotation?: number
       }
-    | { readonly type: "shape"; readonly slides?: Slides; readonly shape?: ShapeKind }
+    /** A shape; `contains` looks in its text (ignoring case), `fill` is its colour (near shades count). */
+    | {
+        readonly type: "shape"
+        readonly slides?: Slides
+        readonly shape?: ShapeKind
+        readonly contains?: string
+        readonly fill?: Color
+      }
+    /** Pictures and shapes do not cover one another (a few units of overlap are allowed). */
+    | { readonly type: "apart"; readonly slides?: Slides }
+    /** An «Стрілка» shape goes from the picture `from` to the picture `to`: its tail is near one, its point near the other. */
+    | { readonly type: "arrow"; readonly slides?: Slides; readonly from: string; readonly to: string }
     /** Background of the slides; any colour but white when `color` is absent. Near shades count. */
     | { readonly type: "background"; readonly slides?: Slides; readonly color?: Color }
     /** No object sticks out of the slide. */
@@ -212,10 +225,18 @@ export const describeGoal = (goal: Goal): string => {
     case "picture": {
       const what = goal.asset ? `малюнок «${libraryPicture(goal.asset)?.name ?? goal.asset}»` : goal.album ? `фото з альбому «${goal.album}»` : "малюнок"
       const size = goal.minWidth ? `, ширший за ${goal.minWidth}` : goal.maxWidth ? `, вужчий за ${goal.maxWidth}` : ""
-      return `${slidesLabel(goal.slides ?? "any")} є ${what}${size}${goal.keepRatio ? " без спотворення" : ""}`
+      const turn = goal.rotation === undefined ? "" : goal.rotation === 0 ? ", який стоїть рівно" : `, повернутий на ${goal.rotation}°`
+      return `${slidesLabel(goal.slides ?? "any")} є ${what}${size}${goal.keepRatio ? " без спотворення" : ""}${turn}`
     }
-    case "shape":
-      return `${slidesLabel(goal.slides ?? "any")} є фігура${goal.shape ? ` «${SHAPE_NAMES[goal.shape]}»` : ""}`
+    case "shape": {
+      const words = goal.contains !== undefined ? ` зі словами «${goal.contains}»` : ""
+      const color = goal.fill !== undefined ? `, ${colorName(goal.fill)} колір` : ""
+      return `${slidesLabel(goal.slides ?? "any")} є фігура${goal.shape ? ` «${SHAPE_NAMES[goal.shape]}»` : ""}${words}${color}`
+    }
+    case "apart":
+      return `${slidesLabel(goal.slides ?? "all")} картинки й фігури не закривають одна одну`
+    case "arrow":
+      return `${slidesLabel(goal.slides ?? "any")} стрілка веде від «${pictureName(goal.from)}» до «${pictureName(goal.to)}»`
     case "background":
       return `${slidesLabel(goal.slides ?? "all")} тло ${goal.color ? colorName(goal.color) : "кольорове"}`
     case "inside":
@@ -241,6 +262,8 @@ export const describeGoal = (goal: Goal): string => {
   }
 }
 
+const pictureName = (asset: string): string => libraryPicture(asset)?.name ?? asset
+
 const KIND_WORDS: Readonly<Record<SlideElement["kind"], string>> = { text: "напис", shape: "фігура", image: "малюнок" }
 
 const DEFAULT_HINTS: Readonly<Record<Goal["type"], string>> = {
@@ -250,7 +273,9 @@ const DEFAULT_HINTS: Readonly<Record<Goal["type"], string>> = {
   text: "Клацни двічі по рамці напису і набери текст.",
   textStyle: "Виділи напис і зміни шрифт на вкладці «Основне».",
   picture: "Малюнки є на вкладці «Вставлення» › «Малюнок». Розмір змінюють кутові маркери.",
-  shape: "Фігури є на вкладці «Вставлення» › «Фігури».",
+  shape: "Фігури є на вкладці «Вставлення» › «Фігури». Колір фігури змінює «Основне» › «Заливка».",
+  apart: "Перетягни картинку або фігуру на вільне місце. Якщо вона завелика, зменш її кутовим маркером.",
+  arrow: "Постав хвіст стрілки біля першого малюнка. Потім тягни круглий маркер над рамкою, щоб повернути стрілку, і кутовий маркер, щоб подовжити її до другого малюнка.",
   background: "Колір тла змінюють на вкладці «Конструктор».",
   inside: "Перетягни об'єкти так, щоб вони не виходили за край слайда.",
   transition: "Перехід вибирають на вкладці «Переходи».",
@@ -289,6 +314,48 @@ const isInside = (e: SlideElement): boolean =>
 const isVisible = (e: SlideElement): boolean => !(e.kind === "text" && e.text.trim() === "")
 
 const RATIO_SLACK = 0.08
+
+/** Degrees a student may miss by when turning a picture with the mouse. */
+const TURN_SLACK = 10
+
+/** The smaller angle between two turns, 0…180. */
+const turnGap = (a: number, b: number): number => {
+  const d = (((a - b) % 360) + 360) % 360
+  return Math.min(d, 360 - d)
+}
+
+interface Box {
+  readonly left: number
+  readonly top: number
+  readonly right: number
+  readonly bottom: number
+}
+
+/** The upright box around an element, after rotation. */
+const box = (e: SlideElement): Box => {
+  const xs = corners(e).map(([x]) => x)
+  const ys = corners(e).map(([, y]) => y)
+  return { left: Math.min(...xs), top: Math.min(...ys), right: Math.max(...xs), bottom: Math.max(...ys) }
+}
+
+/** Overlap up to this many units in either direction is not «covering»: edges that touch by hand. */
+const OVERLAP_SLACK = 10
+
+const covers = (a: Box, b: Box): boolean =>
+  Math.min(a.right, b.right) - Math.max(a.left, b.left) > OVERLAP_SLACK && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > OVERLAP_SLACK
+
+/** How far an end of an arrow may stay from the picture it points to. */
+const ARROW_SLACK = 75
+
+const nearBox = ([x, y]: readonly [number, number], b: Box): boolean =>
+  x >= b.left - ARROW_SLACK && x <= b.right + ARROW_SLACK && y >= b.top - ARROW_SLACK && y <= b.bottom + ARROW_SLACK
+
+/** The tail and the point of an «Стрілка» shape: the middle of its left and right sides, turned with it. */
+const arrowEnds = (e: SlideElement): readonly [readonly [number, number], readonly [number, number]] => {
+  const a = (e.rotation * Math.PI) / 180
+  const at = (dx: number, dy: number): readonly [number, number] => [e.x + dx * Math.cos(a) - dy * Math.sin(a), e.y + dx * Math.sin(a) + dy * Math.cos(a)]
+  return [at(0, e.height / 2), at(e.width, e.height / 2)]
+}
 
 /** The object is named by `word`: its text or its name holds it. `undefined` fits every object. */
 const mentions = (e: SlideElement, word: string | undefined): boolean =>
@@ -352,11 +419,36 @@ const check = (deck: Deck, goal: Goal): boolean => {
           if (goal.minWidth !== undefined && e.width < goal.minWidth) return false
           if (goal.maxWidth !== undefined && e.width > goal.maxWidth) return false
           if (goal.keepRatio && pic && Math.abs(e.width / e.height - pic.ratio) / pic.ratio > RATIO_SLACK) return false
+          if (goal.rotation !== undefined && turnGap(e.rotation, goal.rotation) > TURN_SLACK) return false
           return true
         })
       )
     case "shape":
-      return onSlides(deck, goal.slides ?? "any", (s) => s.elements.some((e) => e.kind === "shape" && (goal.shape === undefined || e.shape === goal.shape)))
+      return onSlides(deck, goal.slides ?? "any", (s) =>
+        s.elements.some(
+          (e) =>
+            e.kind === "shape" &&
+            (goal.shape === undefined || e.shape === goal.shape) &&
+            (goal.contains === undefined || norm(e.text).includes(norm(goal.contains))) &&
+            (goal.fill === undefined || nearColor(e.fill, goal.fill))
+        )
+      )
+    case "apart":
+      return onSlides(deck, goal.slides ?? "all", (s) => {
+        const boxes = s.elements.filter((e) => e.kind !== "text").map(box)
+        return boxes.every((a, i) => boxes.slice(i + 1).every((b) => !covers(a, b)))
+      })
+    case "arrow":
+      return onSlides(deck, goal.slides ?? "any", (s) => {
+        const from = s.elements.find((e) => e.kind === "image" && e.asset === goal.from)
+        const to = s.elements.find((e) => e.kind === "image" && e.asset === goal.to)
+        if (from === undefined || to === undefined) return false
+        return s.elements.some((e) => {
+          if (e.kind !== "shape" || e.shape !== "arrow") return false
+          const [tail, point] = arrowEnds(e)
+          return nearBox(tail, box(from)) && nearBox(point, box(to))
+        })
+      })
     case "background":
       return onSlides(deck, goal.slides ?? "all", (s) => (goal.color === undefined ? !nearColor(s.background, "#ffffff") : nearColor(s.background, goal.color)))
     case "inside":
